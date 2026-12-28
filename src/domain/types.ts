@@ -1,0 +1,49 @@
+export type LngLat = [number, number];
+/** Oeste, sur, este, norte. */
+export type Bounds = [number, number, number, number];
+
+export type TrackPoint = { lng: number; lat: number; ele: number | null };
+
+export type PoiKind = "refugio" | "agua" | "cima" | "mirador";
+
+/** De dónde sale un dato. `date` es una fecha ISO, o null si el portal no la da. */
+export type Source = { name: string; url: string; date: string | null };
+
+export type HutInfo = {
+  /** true = guardado, false = libre, null = no se sabe. */
+  guarded: boolean | null;
+  capacity: number | null;
+  phone: string | null;
+  website: string | null;
+  openingHours: string | null;
+  /** Aviso del portal sobre su estado (cerrado, en ruinas…). */
+  notice: string | null;
+};
+
+export type Poi = {
+  id: string;
+  kind: PoiKind;
+  name: string | null;
+  lng: number;
+  lat: number;
+  ele: number | null;
+  source: Source;
+  hut?: HutInfo;
+  water?: { drinkable: boolean | null };
+};
+
+export type RouteStats = {
+  distanceM: number;
+  ascentM: number | null;
+  descentM: number | null;
+  minEle: number | null;
+  maxEle: number | null;
+  durationMin: number | null;
+};
+
+export type Route = {
+  id: string;
+  name: string;
+  source: Source;
+  track: TrackPoint[];
+};

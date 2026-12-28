@@ -116,7 +116,8 @@ export function NavigateScreen() {
         pois={pois}
         position={fix && { lngLat: fix.position, accuracyM: stale ? null : fix.accuracyM }}
         guideTo={away && p ? p.nearest : null}
-        bottomInset={wide ? 0 : panel}
+        // En la web los créditos van a la derecha: se dejan por encima de los botones redondos.
+        bottomInset={wide ? 0 : process.env.EXPO_OS === "web" ? panel + 60 : panel}
         onPoiPress={(poi) => router.push({ pathname: "/punto/[id]", params: { id: poi } })}
         onView={(_, byUser) => byUser && setFollow(false)}
       />

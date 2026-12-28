@@ -30,7 +30,7 @@ Apple hace que caduque a los 7 días. Para renovarla, repite el paso 3 **sin bor
 npm install
 npm test
 npm run typecheck
-npm run web    # vista previa en el navegador, sin mapas descargados
+npm run web    # vista previa en el navegador, sin mapas descargados (Mac y Linux)
 npm run apk    # Android: crea android/app/build/outputs/apk/release/app-release.apk
 ```
 

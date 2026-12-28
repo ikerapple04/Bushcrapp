@@ -20,7 +20,10 @@ export async function request(
   signal?.addEventListener("abort", cancel);
   let res: Response;
   try {
-    res = await fetch(url, { ...init, signal: abort.signal });
+    // El navegador no deja cambiar el User-Agent, y pedirlo puede bloquear la petición.
+    const headers = new Headers(init.headers);
+    if (process.env.EXPO_OS === "web") headers.delete("User-Agent");
+    res = await fetch(url, { ...init, headers, signal: abort.signal });
   } catch {
     throw new PortalError("sin-conexion", `No se ha podido conectar con ${portal}. Comprueba tu conexión.`);
   } finally {

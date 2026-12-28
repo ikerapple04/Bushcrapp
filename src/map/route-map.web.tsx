@@ -55,6 +55,13 @@ export function RouteMap(props: RouteMapProps) {
     if (ready) for (const [id, d] of Object.entries(data)) (map.current?.getSource(id) as maplibre.GeoJSONSource | undefined)?.setData(d);
   });
 
+  // Los créditos del mapa son obligatorios: se suben para que no los tapen los botones.
+  const { bottomInset = 0 } = props;
+  useEffect(() => {
+    const corner = (box.current as unknown as HTMLElement).querySelector<HTMLElement>(".maplibregl-ctrl-bottom-right");
+    if (corner) corner.style.bottom = `${bottomInset}px`;
+  }, [bottomInset, ready]);
+
   useImperativeHandle(props.ref, () => ({
     goTo: (center, zoom) => map.current?.easeTo({ center, zoom, duration: 300 }),
     fit: (b) => map.current?.fitBounds(b, { padding: 50, duration: 300 }),

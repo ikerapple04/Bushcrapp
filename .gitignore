@@ -44,3 +44,4 @@ example
 
 # Copia para la vista previa en navegador; la crea `npm run web`
 /public
+/entrega

@@ -134,7 +134,7 @@ export function NavigateScreen() {
         <View style={{ flexDirection: "row", gap: 16 }}>
           <Figure value={p ? formatKm(p.remainingM) : "—"} label="te quedan" />
           <Figure value={p ? formatM(p.remainingAscentM) : "—"} label="por subir" />
-          <Figure value={timeLeft === null ? "—" : formatDuration(timeLeft).replace(/ min$/, timeLeft >= 58 ? "" : " min")} label="sin paradas" />
+          <Figure value={timeLeft === null ? "—" : formatDuration(timeLeft).replace(/ h (\d+) min$/, (_, m: string) => ` h ${m.padStart(2, "0")}`)} label="sin paradas" />
         </View>
         {p && (
           <Pressable

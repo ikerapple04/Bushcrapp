@@ -48,6 +48,8 @@ export function parseOuting(d: any): Route | null {
 }
 
 function headers(contact: string | null) {
+  // El navegador no deja enviar el contacto, y sin él Camptocamp no quiere que se use su servicio.
+  if (process.env.EXPO_OS === "web") throw new PortalError("falta-contacto", "Las salidas de Camptocamp solo se pueden buscar desde la app del teléfono.");
   if (!contact) {
     throw new PortalError("falta-contacto", "Camptocamp pide un contacto para usar su servicio. Escríbelo en Ajustes.");
   }

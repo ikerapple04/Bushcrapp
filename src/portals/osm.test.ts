@@ -7,7 +7,7 @@ const node = (tags: Record<string, string>, extra: Partial<OsmElement> = {}): Os
 
 test("refugio guardado con sus datos y su fuente", () => {
   const p = normalizePoi(node({ tourism: "alpine_hut", name: "Góriz", ele: "2200", capacity: "72", "contact:phone": "+34 974 34 12 01", website: "https://x.es" }))!;
-  expect(p).toMatchObject({ id: "osm/node/1", kind: "refugio", name: "Góriz", ele: 2200 });
+  expect(p).toMatchObject({ id: "osm-node-1", kind: "refugio", name: "Góriz", ele: 2200 });
   expect(p.hut).toMatchObject({ guarded: true, capacity: 72, phone: "+34 974 34 12 01", website: "https://x.es", openingHours: null, notice: null });
   expect(p.source).toEqual({ name: "OpenStreetMap", url: "https://www.openstreetmap.org/node/1", date: "2025-06-18T18:40:57Z" });
 });
@@ -32,7 +32,7 @@ test("potabilidad del agua", () => {
 test("cimas, miradores, vías con centro, y lo que no interesa", () => {
   expect(normalizePoi(node({ natural: "peak", name: "Aneto", ele: "3404" }))).toMatchObject({ kind: "cima", ele: 3404 });
   expect(normalizePoi(node({ tourism: "viewpoint" }))!.kind).toBe("mirador");
-  expect(normalizePoi({ type: "way", id: 7, center: { lat: 42, lon: 1 }, tags: { tourism: "alpine_hut" } })).toMatchObject({ id: "osm/way/7", lat: 42, lng: 1 });
+  expect(normalizePoi({ type: "way", id: 7, center: { lat: 42, lon: 1 }, tags: { tourism: "alpine_hut" } })).toMatchObject({ id: "osm-way-7", lat: 42, lng: 1 });
   expect(normalizePoi(node({ amenity: "shelter", shelter_type: "public_transport" }))).toBeNull();
   expect(normalizePoi({ type: "way", id: 7, tags: { tourism: "alpine_hut" } })).toBeNull();
 });

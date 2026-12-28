@@ -38,7 +38,7 @@ export function parseOuting(d: any): Route | null {
   if (track.length < 2) return null;
   if (track.every((p) => !p.ele)) track = track.map((p) => ({ ...p, ele: null }));
   return {
-    id: `camptocamp/${d.document_id}`,
+    id: `camptocamp-${d.document_id}`,
     name: title(d),
     source: { name: NAME, url: `https://www.camptocamp.org/outings/${d.document_id}`, date: d.date_start ?? null },
     eleSource: track.every((p) => p.ele !== null) ? "archivo" : null,

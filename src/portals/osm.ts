@@ -40,7 +40,7 @@ export function normalizePoi(el: OsmElement): Poi | null {
   const lng = el.lon ?? el.center?.lon;
   if (!kind || lat === undefined || lng === undefined) return null;
   const poi: Poi = {
-    id: `osm/${el.type}/${el.id}`,
+    id: `osm-${el.type}-${el.id}`,
     kind,
     name: t["name:es"] ?? t.name ?? null,
     lng,
@@ -180,7 +180,7 @@ export async function downloadOsmRoute(id: string): Promise<Route> {
   const joined = el && stitchRelation(el);
   if (!joined) throw new PortalError("respuesta", "Esta ruta está dividida en etapas o no tiene recorrido. Busca una de sus etapas.");
   return {
-    id: `osm/${id}`,
+    id: `osm-${id}`,
     name: el.tags?.["name:es"] ?? el.tags?.name ?? el.tags?.ref ?? "Ruta sin nombre",
     source: { name: NAME, url: `https://www.openstreetmap.org/relation/${id}`, date: el.timestamp ?? null },
     eleSource: null,

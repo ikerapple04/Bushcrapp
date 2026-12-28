@@ -8,7 +8,7 @@ const base = {
 };
 test("cabaña libre", () => {
   const [p] = parseRefuges({ features: [feature(base)] });
-  expect(p).toMatchObject({ id: "refuges/10", kind: "refugio", name: "Cabane d'Ansabère", ele: 1560, lng: 0.1, lat: 42.6 });
+  expect(p).toMatchObject({ id: "refuges-10", kind: "refugio", name: "Cabane d'Ansabère", ele: 1560, lng: 0.1, lat: 42.6 });
   expect(p.hut).toMatchObject({ guarded: false, capacity: 8, notice: null });
   expect(p.source).toMatchObject({ name: "Refuges.info", url: "https://www.refuges.info/point/10/" });
   expect(p.source.date).toContain("2026-08-01");
@@ -23,12 +23,12 @@ test("respuestas raras no rompen", () => {
 });
 test("el mismo refugio en dos portales sale una vez con las dos fuentes", () => {
   const osm: Poi = {
-    id: "osm/node/1", kind: "refugio", name: null, lng: 0.1005, lat: 42.6, ele: null, source: { name: "OpenStreetMap", url: "u", date: null },
+    id: "osm-node-1", kind: "refugio", name: null, lng: 0.1005, lat: 42.6, ele: null, source: { name: "OpenStreetMap", url: "u", date: null },
     hut: { guarded: null, capacity: null, phone: "123", website: null, openingHours: null, notice: null },
   };
-  const far = { ...osm, id: "osm/node/2", lat: 42.7 };
+  const far = { ...osm, id: "osm-node-2", lat: 42.7 };
   const out = mergeHuts([osm, far], parseRefuges({ features: [feature(base)] }));
   expect(out).toHaveLength(2);
-  expect(out[0]).toMatchObject({ id: "osm/node/1", name: "Cabane d'Ansabère", ele: 1560, hut: { phone: "123", capacity: 8, guarded: false } });
+  expect(out[0]).toMatchObject({ id: "osm-node-1", name: "Cabane d'Ansabère", ele: 1560, hut: { phone: "123", capacity: 8, guarded: false } });
   expect(out[0].otherSources!.map((s) => s.name)).toEqual(["Refuges.info"]);
 });

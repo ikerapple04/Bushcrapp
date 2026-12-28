@@ -17,7 +17,7 @@ export function parseRefuges(json: { features?: any[] }): Poi[] {
     const places = Number(p.places?.valeur ?? p.places);
     const alt = Number(p.coord?.alt);
     return [{
-      id: `refuges/${id}`,
+      id: `refuges-${id}`,
       kind: "refugio",
       name: str(p.nom),
       lng,

@@ -2,11 +2,19 @@ import * as maplibre from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Image, View } from "react-native";
+import { readMapFile, SCHEME } from "@/offline/route-map.web";
 import { MAX_ZOOM, minZoom, overlayData, overlays, type RouteMapProps } from "./overlay";
 import { pins } from "./pins";
-import { buildStyle } from "./style";
+import { ATTRIBUTION, buildStyle } from "./style";
 
-/** Versión para ver la app en un navegador. En el teléfono se usa route-map.tsx. */
+maplibre.setWorkerUrl(`${process.env.EXPO_BASE_URL ?? ""}/maplibre-gl-worker.mjs`);
+maplibre.addProtocol(SCHEME, async ({ url }) => {
+  const data = await readMapFile(decodeURIComponent(url.slice(SCHEME.length + 3)));
+  if (!data && !url.includes("://fuentes/")) throw new Error("Fuera del mapa descargado");
+  return { data: data ? data.slice().buffer : new ArrayBuffer(0) };
+});
+
+/** Versión web, con MapLibre GL JS. En el teléfono se usa route-map.tsx. */
 export function RouteMap(props: RouteMapProps) {
   const box = useRef<React.ComponentRef<typeof View>>(null);
   const map = useRef<maplibre.Map | null>(null);
@@ -19,14 +27,14 @@ export function RouteMap(props: RouteMapProps) {
   });
 
   useEffect(() => {
-    maplibre.setWorkerUrl("/maplibre-gl-worker.mjs");
     const { offline, bounds } = latest.current;
     const m = new maplibre.Map({
       container: box.current as unknown as HTMLElement,
       style: buildStyle(offline) as maplibre.StyleSpecification,
       bounds, minZoom: minZoom(offline), maxZoom: MAX_ZOOM,
       fitBoundsOptions: { padding: { top: 50, right: 36, bottom: 36 + (latest.current.bottomInset ?? 0), left: 36 } },
-      attributionControl: { compact: true },
+      // Lo descargado no trae los créditos; en línea los pone el propio servidor de mapas.
+      attributionControl: { compact: true, customAttribution: offline ? ATTRIBUTION : undefined },
     });
     map.current = m;
     m.on("load", async () => {

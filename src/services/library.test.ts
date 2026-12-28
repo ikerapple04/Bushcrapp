@@ -11,7 +11,7 @@ const mockMap = jest.fn();
 const mockStop = jest.fn(async () => {});
 jest.mock("@/portals/osm", () => ({ ...jest.requireActual("@/portals/osm"), poisNearTrack: () => mockOsm() }));
 jest.mock("@/portals/refuges-info", () => ({ ...jest.requireActual("@/portals/refuges-info"), hutsInBounds: () => mockHuts() }));
-jest.mock("@/offline/route-map", () => ({ SUPPORTED: true, downloadRouteMap: () => mockMap(), deleteRouteMap: async () => {} }));
+jest.mock("@/offline/route-map", () => ({ downloadRouteMap: () => mockMap(), deleteRouteMap: async () => {} }));
 jest.mock("@/offline/net", () => ({ onlineDem: async () => null }));
 jest.mock("@/navigation/tracker", () => ({ stopTracking: () => mockStop() }));
 

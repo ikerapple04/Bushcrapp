@@ -32,7 +32,7 @@ export function SettingsScreen() {
 
   return (
     <Page title="Ajustes">
-      <View style={{ gap: 12 }}>
+      {process.env.EXPO_OS === "web" ? <InstallHelp /> : <View style={{ gap: 12 }}>
         <Text kind="heading">Contacto para Camptocamp</Text>
         <Text>Camptocamp pide que cada app diga quién la usa. Puedes poner un correo o una web. Se envía solo a Camptocamp, en cada búsqueda y descarga.</Text>
         <TextInput
@@ -48,11 +48,11 @@ export function SettingsScreen() {
         />
         {message && <Notice tone={message.tone}>{message.text}</Notice>}
         <Button label="Guardar contacto" onPress={save} disabled={!saved || contact.trim() === saved.contact} />
-      </View>
+      </View>}
       <View style={{ gap: 8 }}>
         <Text kind="heading">En la montaña</Text>
         <Text>Esta app es una ayuda. Lleva batería de sobra y otra forma de orientarte. En una emergencia, llama al 112.</Text>
-        <Text>Tu posición no sale del teléfono. Al buscar, los portales reciben solo la zona del mapa que miras o la ruta que descargas.</Text>
+        <Text>Tu posición no sale de este dispositivo. Al buscar, los portales reciben solo la zona del mapa que miras o la ruta que descargas.</Text>
       </View>
       <View style={{ gap: 10 }}>
         <Text kind="heading">De dónde salen los datos</Text>
@@ -61,5 +61,17 @@ export function SettingsScreen() {
         ))}
       </View>
     </Page>
+  );
+}
+
+function InstallHelp() {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text kind="heading">Ponla en tu móvil como una app</Text>
+      <Text>iPhone: ábrela en Safari, pulsa Compartir y elige «Añadir a pantalla de inicio».</Text>
+      <Text>Android: ábrela en Chrome, pulsa el menú de tres puntos y elige «Añadir a pantalla de inicio».</Text>
+      <Text>Hazlo antes de descargar rutas y ábrela siempre desde ese icono. En el iPhone, Safari puede borrar lo guardado si pasas 7 días sin entrar; con el icono no ocurre.</Text>
+      <Text muted>Las rutas se guardan en cada dispositivo por separado.</Text>
+    </View>
   );
 }

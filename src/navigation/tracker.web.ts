@@ -4,8 +4,9 @@ import type { LngLat } from "@/domain/types";
 import { getRoute } from "@/storage/routes";
 import type { StartResult } from "./tracker";
 import { beginSession, endSession, getSessionView, handleFixes } from "./session";
+import { allowSound, beep } from "./web-beep";
 
-/** Vista previa en el navegador: sigue la ruta con la ubicación del equipo o con un recorrido simulado. */
+/** En la web se sigue la ruta con la página abierta. En un ordenador, sin GPS, también se puede simular el recorrido. */
 let stopUpdates: (() => void) | null = null;
 const SIMULATED = "recorrido-simulado";
 
@@ -16,10 +17,11 @@ const followDevice = () =>
     const id = navigator.geolocation.watchPosition(
       ({ coords, timestamp }) => {
         resolve("ok");
-        void handleFixes([{ position: [coords.longitude, coords.latitude], accuracyM: coords.accuracy, at: timestamp }], () => {});
+        void handleFixes([{ position: [coords.longitude, coords.latitude], accuracyM: coords.accuracy, at: timestamp }], beep);
       },
-      () => resolve("sin-permiso"),
-      { enableHighAccuracy: true },
+      // Sin señal todavía no es un fallo: se empieza y la pantalla avisa de que está buscando el GPS.
+      (e) => resolve(e.code === e.PERMISSION_DENIED ? "sin-permiso" : "ok"),
+      { enableHighAccuracy: true, timeout: 10000 },
     );
     stopUpdates = () => navigator.geolocation.clearWatch(id);
   });
@@ -41,7 +43,7 @@ async function simulate(routeId: string): Promise<StartResult> {
     const f = along[i] > along[i - 1] ? Math.min(1, (done - along[i - 1]) / (along[i] - along[i - 1])) : 0;
     const astray = done > total * 0.45 && done < total * 0.52 ? 0.002 : 0;
     const position: LngLat = [a.lng + (b.lng - a.lng) * f + astray, a.lat + (b.lat - a.lat) * f];
-    void handleFixes([{ position, accuracyM: 5, at: Date.now() }], () => {});
+    void handleFixes([{ position, accuracyM: 5, at: Date.now() }], beep);
     done = Math.min(total, done + total / TICKS);
   };
   step();
@@ -51,8 +53,10 @@ async function simulate(routeId: string): Promise<StartResult> {
 }
 
 export async function startRoute(routeId: string): Promise<StartResult> {
+  allowSound();
   await stopTracking();
-  const simulated = await ask(
+  const onComputer = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const simulated = onComputer && await ask(
     "¿Simular el recorrido?",
     "Aceptar: verás avanzar tu posición por la ruta en dos minutos, con un desvío a mitad para probar el aviso.\n\nCancelar: usa la ubicación real de este equipo.",
     "Simular",

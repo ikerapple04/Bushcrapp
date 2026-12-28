@@ -5,7 +5,6 @@ import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
-import { PhoneFrame } from "@/components/phone-frame";
 import { useTheme } from "@/hooks/use-theme";
 import { useSharedFile } from "@/hooks/use-shared-file";
 import { restoreSession } from "@/navigation/session";
@@ -27,7 +26,6 @@ export default function Layout() {
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: t.accent, background: t.background, card: t.background, text: t.text, border: t.line } }}>
       <StatusBar style="auto" />
-      <PhoneFrame>
       <Stack screenOptions={{ headerShadowVisible: false, headerBackButtonDisplayMode: "minimal" }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="ruta/[id]" options={{ title: "Ruta" }} />
@@ -35,7 +33,6 @@ export default function Layout() {
         <Stack.Screen name="importar" options={{ title: "Abrir ruta" }} />
         <Stack.Screen name="navegar" options={{ headerShown: false }} />
       </Stack>
-      </PhoneFrame>
     </ThemeProvider>
   );
 }

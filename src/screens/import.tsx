@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { errorText } from "@/components/ask";
+import { COLUMN } from "@/components/page";
 import { Button, Notice, Text } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
 import { importFile } from "@/services/pick-file";
@@ -22,7 +23,7 @@ export function ImportScreen() {
   }, [uri]);
 
   return (
-    <View style={{ flex: 1, padding: 20, gap: 16 }}>
+    <View style={{ flex: 1, padding: 20, gap: 16, ...COLUMN }}>
       {error ? (
         <>
           <Notice tone="danger">{error}</Notice>

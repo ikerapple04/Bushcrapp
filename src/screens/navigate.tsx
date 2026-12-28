@@ -1,4 +1,4 @@
-import { useKeepAwake } from "expo-keep-awake";
+import { useScreenOn } from "@/hooks/use-screen-on";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -15,6 +15,7 @@ import { mideMinutes } from "@/domain/route-stats";
 import { useSession } from "@/hooks/use-session";
 import { useStored } from "@/hooks/use-stored";
 import { useTheme } from "@/hooks/use-theme";
+import { useWide } from "@/hooks/use-wide";
 import type { MapHandle } from "@/map/overlay";
 import { RouteMap } from "@/map/route-map";
 import { endSession, restoreSession } from "@/navigation/session";
@@ -34,9 +35,10 @@ async function load(id: string) {
 }
 
 export function NavigateScreen() {
-  useKeepAwake();
+  useScreenOn();
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const wide = useWide();
   const session = useSession();
   const id = session?.routeId ?? "";
   const data = useStored(() => load(id), id);
@@ -114,18 +116,21 @@ export function NavigateScreen() {
         pois={pois}
         position={fix && { lngLat: fix.position, accuracyM: stale ? null : fix.accuracyM }}
         guideTo={away && p ? p.nearest : null}
-        bottomInset={panel}
+        bottomInset={wide ? 0 : panel}
         onPoiPress={(poi) => router.push({ pathname: "/punto/[id]", params: { id: poi } })}
         onView={(_, byUser) => byUser && setFollow(false)}
       />
-      <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 10, left: 14, right: 14, gap: 10 }}>
+      <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 10, left: 14, right: 14, maxWidth: wide ? 420 : undefined, gap: 10 }}>
         {status && <Notice tone={status.tone}>{status.text}</Notice>}
         {mute && <Notice>Las notificaciones están desactivadas: con la pantalla apagada no podré avisarte.</Notice>}
       </View>
 
       <View
         onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}
-        style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 20, paddingBottom: insets.bottom + 16, gap: 16, backgroundColor: t.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderCurve: "continuous", boxShadow: "0 -2px 12px rgba(0,0,0,0.18)" }}
+        style={[
+          { position: "absolute", padding: 20, gap: 16, backgroundColor: t.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderCurve: "continuous", boxShadow: "0 -2px 12px rgba(0,0,0,0.18)" },
+          wide ? { left: 14, bottom: 14, width: 420, borderRadius: 20 } : { left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom + 16 },
+        ]}
       >
         <View style={{ position: "absolute", right: 14, top: -64, flexDirection: "row", gap: 10 }}>
           <Round label="Ver toda la ruta" icon="fit" onPress={() => { setFollow(false); map.current?.fit(route.bounds); }} />
@@ -153,6 +158,7 @@ export function NavigateScreen() {
             )}
           </Pressable>
         )}
+        {process.env.EXPO_OS === "web" && <Text kind="small" muted>Deja la pantalla encendida: apagada, la web no puede seguirte ni avisarte.</Text>}
         <Button kind={arrived ? "primary" : "danger"} label="Terminar ruta" onPress={finish} />
       </View>
     </View>

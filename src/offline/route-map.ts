@@ -1,24 +1,15 @@
 import { Directory, File, Paths } from "expo-file-system";
-import { DEM_TILES, FONTS, FONT_URL, VECTOR_TILEJSON, type OfflineFiles } from "@/map/style";
-import { getDb, notifyChange } from "@/storage/db";
+import { DEM_TILES, FONTS, VECTOR_TILEJSON, type OfflineFiles } from "@/map/style";
+import { notifyChange } from "@/storage/changes";
+import { getDb } from "@/storage/db";
 import { getRoute, saveRoute } from "@/storage/routes";
 import { DEM_ZOOM, fillElevations } from "./elevation";
+import { FONT_RANGES, FONTS_FAILED, fontUrl, MAX_ZOOM, MIN_ZOOM, type MapStatus } from "./map-files";
 import { decodeDem, getBytes, tileUrl } from "./net";
 import { downloadMissing, openTileStore, readTile } from "./tile-store";
 import { corridorTiles } from "./tiles";
 
-export const SUPPORTED = true;
-export type MapStatus = {
-  state: "ninguna" | "parcial" | "descargando" | "completa";
-  done: number;
-  total: number;
-  bytes: number;
-};
-
-const MIN_ZOOM = 8;
-const MAX_ZOOM = 14;
-/** Latín, acentos, puntuación y el triángulo de las cimas. */
-const FONT_RANGES = ["0-255", "256-511", "512-767", "768-1023", "7680-7935", "8192-8447", "9472-9727"];
+export type { MapStatus };
 
 type Row = { route_id: string; dir: string; done: number; total: number; bytes: number; complete: number };
 const active = new Map<string, AbortController>();
@@ -35,7 +26,11 @@ async function getRow(routeId: string): Promise<Row | null> {
 function filesOf(row: Row): OfflineFiles | null {
   const dir = new Directory(mapsDir(), row.dir);
   if (!row.complete || !new File(dir, "base.mbtiles").exists || !new File(dir, "relieve.mbtiles").exists) return null;
-  return { vector: `${path(dir)}/base.mbtiles`, dem: `${path(dir)}/relieve.mbtiles`, fontsDir: path(fontsDir()) };
+  return {
+    vector: { url: `mbtiles://${path(dir)}/base.mbtiles` },
+    dem: { url: `mbtiles://${path(dir)}/relieve.mbtiles` },
+    glyphs: `file://${path(fontsDir())}/{fontstack}/{range}.pbf`,
+  };
 }
 
 export async function getMapStatus(routeId: string): Promise<MapStatus> {
@@ -58,8 +53,8 @@ async function downloadFonts(signal: AbortSignal) {
     for (const range of FONT_RANGES) {
       const file = new File(dir, `${range}.pbf`);
       if (file.exists) continue;
-      const bytes = await getBytes(FONT_URL.replace("{fontstack}", encodeURIComponent(font)).replace("{range}", range), signal);
-      if (!bytes) throw new Error("No se han podido descargar las letras del mapa");
+      const bytes = await getBytes(fontUrl(font, range), signal);
+      if (!bytes) throw new Error(FONTS_FAILED);
       // Primero a un archivo temporal: si se corta, no queda uno a medias que parezca bueno.
       const tmp = new File(dir, `${range}.tmp`);
       if (tmp.exists) tmp.delete();

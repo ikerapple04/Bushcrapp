@@ -1,4 +1,4 @@
-import { useKeepAwake } from "expo-keep-awake";
+import { useScreenOn } from "@/hooks/use-screen-on";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Image, Linking, ScrollView, useWindowDimensions, View } from "react-native";
@@ -14,16 +14,17 @@ import { poisAlong } from "@/domain/route-pois";
 import { useSession } from "@/hooks/use-session";
 import { useStored } from "@/hooks/use-stored";
 import { useTheme } from "@/hooks/use-theme";
+import { useWide } from "@/hooks/use-wide";
 import { pins } from "@/map/pins";
 import { RouteMap } from "@/map/route-map";
 import { startRoute, type StartResult } from "@/navigation/tracker";
-import { deleteRouteMap, getMapStatus, getOfflineFiles, stopDownload, SUPPORTED, type MapStatus } from "@/offline/route-map";
+import { deleteRouteMap, getMapStatus, getOfflineFiles, stopDownload, type MapStatus } from "@/offline/route-map";
 import { downloadForOffline, refreshRoutePois, removeRoute } from "@/services/library";
 import { getPois } from "@/storage/pois";
 import { getRoute, type SavedRoute } from "@/storage/routes";
 
 export const startProblem: Record<Exclude<StartResult, "ok">, string> = {
-  "sin-permiso": "Sin permiso de ubicación no se puede seguir la ruta. Actívalo en los ajustes del teléfono.",
+  "sin-permiso": process.env.EXPO_OS === "web" ? "Sin permiso de ubicación no se puede seguir la ruta. Actívalo para esta web en los ajustes del navegador." : "Sin permiso de ubicación no se puede seguir la ruta. Actívalo en los ajustes del teléfono.",
   "sin-precision": "Has dado solo la ubicación aproximada. Para seguir un sendero hace falta la precisa: actívala en los ajustes del teléfono.",
   "gps-apagado": "El GPS está apagado. Enciéndelo y vuelve a empezar.",
   error: "No se ha podido poner en marcha el GPS. Prueba otra vez.",
@@ -39,8 +40,7 @@ async function load(id: string) {
 export function RouteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const wide = useWide();
   const data = useStored(() => load(id), id);
   const session = useSession();
   const [error, setError] = useState<{ text: string; settings?: boolean } | null>(null);
@@ -55,7 +55,7 @@ export function RouteScreen() {
   const start = async () => {
     if (running) return router.push("/navegar");
     if (session && !(await ask("Ya hay una ruta en marcha", "Si empiezas esta, la otra se termina.", "Empezar esta"))) return;
-    if (SUPPORTED && map.state !== "completa" && !(await ask("El mapa no está descargado", "Sin cobertura verás tu posición y el camino, pero no el mapa.", "Empezar igualmente"))) return;
+    if (map.state !== "completa" && !(await ask("El mapa no está descargado", "Sin cobertura verás tu posición y el camino, pero no el mapa.", "Empezar igualmente"))) return;
     setStarting(true);
     setError(null);
     const result = await startRoute(id);
@@ -74,8 +74,9 @@ export function RouteScreen() {
   const listed = along.filter((p) => p.poi.kind === "refugio" || p.poi.kind === "agua");
   const huts = along.filter((p) => p.poi.kind === "refugio" && !p.poi.hut?.closed);
   return (
-    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-      <View style={{ height: Math.round(height * 0.4) }}>
+    <Split
+      wide={wide}
+      map={
         <RouteMap
           key={files ? "sin-conexion" : "en-linea"}
           offline={files}
@@ -84,8 +85,8 @@ export function RouteScreen() {
           pois={along.map((p) => p.poi)}
           onPoiPress={(poi) => router.push({ pathname: "/punto/[id]", params: { id: poi } })}
         />
-      </View>
-
+      }
+    >
       <View style={{ padding: 20, gap: 20 }}>
         <View style={{ gap: 4 }}>
           <Text kind="title" accessibilityRole="header" selectable>{route.name}</Text>
@@ -103,7 +104,7 @@ export function RouteScreen() {
         {error && <Notice tone="danger">{error.text}</Notice>}
         {error?.settings && process.env.EXPO_OS !== "web" && <Button kind="soft" label="Abrir ajustes del teléfono" icon="settings" onPress={() => void Linking.openSettings()} />}
         <Button label={running ? "Volver a la ruta" : "Empezar ruta"} icon="walk" busy={starting} onPress={start} />
-        {SUPPORTED ? <OfflineCard route={route} map={map} /> : <Refresh id={id} done={!!route.poisAt} />}
+        <OfflineCard route={route} map={map} />
 
         {stats.minEle !== null && (
           <View style={{ gap: 10 }}>
@@ -135,7 +136,23 @@ export function RouteScreen() {
         {!!route.source.url && <Button kind="soft" label={`Ver en ${route.source.name}`} icon="open" onPress={() => void Linking.openURL(route.source.url)} />}
         <Button kind="danger" label="Borrar ruta" icon="trash" onPress={remove} />
       </View>
-    </ScrollView>
+    </Split>
+  );
+}
+
+/** Mapa arriba y datos debajo; en pantallas anchas, el mapa al lado y siempre a la vista. */
+function Split({ wide, map, children }: { wide: boolean; map: React.ReactNode; children: React.ReactNode }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  return (
+    <View style={{ flex: 1, flexDirection: "row-reverse", backgroundColor: t.background }}>
+      {wide && <View style={{ flex: 1 }}>{map}</View>}
+      <ScrollView style={wide ? { flexGrow: 0, flexShrink: 0, width: 440 } : { flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+        {!wide && <View style={{ height: Math.round(height * 0.4) }}>{map}</View>}
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -145,23 +162,6 @@ function Stat({ label, value }: { label: string; value: string }) {
       <Text kind={value === NO_DATA ? "heading" : "title"} muted={value === NO_DATA} style={{ fontVariant: ["tabular-nums"] }}>{value}</Text>
       <Text kind="small" muted>{label}</Text>
     </View>
-  );
-}
-
-function Refresh({ id, done }: { id: string; done: boolean }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = async () => {
-    setBusy(true);
-    setError(null);
-    await refreshRoutePois(id).catch((e) => setError(errorText(e)));
-    setBusy(false);
-  };
-  return (
-    <>
-      {error && <Notice>{error}</Notice>}
-      <Button kind="soft" label={done ? "Actualizar refugios y agua" : "Buscar refugios y agua"} icon="refresh" busy={busy} onPress={run} />
-    </>
   );
 }
 
@@ -207,7 +207,7 @@ function OfflineCard({ route, map }: { route: SavedRoute; map: MapStatus }) {
             <Notice>{route.poisMissing ? `El mapa está listo, pero ${route.poisMissing} no respondió: puede faltar algún refugio.` : "El mapa está listo, pero faltan los refugios y las fuentes."}</Notice>
           )}
           <Text kind="small" muted>
-            {`${formatMB(map.bytes)} en el teléfono.`}
+            {`Ocupa ${formatMB(map.bytes)}.`}
             {route.poisAt ? ` Refugios y agua actualizados el ${formatDate(route.poisAt)}.` : ""}
           </Text>
           <Button kind="soft" label="Actualizar refugios y agua" icon="refresh" busy={updating} onPress={refresh} />
@@ -220,7 +220,7 @@ function OfflineCard({ route, map }: { route: SavedRoute; map: MapStatus }) {
           <View style={{ height: 8, borderRadius: 4, backgroundColor: t.accentSoft, overflow: "hidden" }}>
             <View style={{ height: 8, width: `${percent}%`, backgroundColor: t.accent }} />
           </View>
-          <Text kind="small" muted>{`${formatMB(map.bytes)}. Deja la app abierta hasta que termine.`}</Text>
+          <Text kind="small" muted>{`${formatMB(map.bytes)}. No la cierres hasta que termine.`}</Text>
           <Button kind="soft" label="Parar" onPress={stop} />
         </>
       ) : (
@@ -238,6 +238,6 @@ function OfflineCard({ route, map }: { route: SavedRoute; map: MapStatus }) {
 
 const stopped = new Set<string>();
 function Awake() {
-  useKeepAwake();
+  useScreenOn();
   return null;
 }

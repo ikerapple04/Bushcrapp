@@ -1,7 +1,7 @@
 import type { Bounds } from "@/domain/types";
 import { getDb } from "./db";
 
-type Settings = {
+export type Settings = {
   contact: string;
   lastView: { bounds: Bounds; zoom: number };
   session: unknown;

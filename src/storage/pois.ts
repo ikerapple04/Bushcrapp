@@ -1,5 +1,6 @@
 import type { Bounds, Poi } from "@/domain/types";
-import { getDb, inTransaction, notifyChange } from "./db";
+import { notifyChange } from "./changes";
+import { getDb, inTransaction } from "./db";
 
 type Row = { data: string };
 const parse = (r: Row): Poi => JSON.parse(r.data);

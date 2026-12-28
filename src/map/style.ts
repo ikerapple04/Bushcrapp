@@ -6,8 +6,9 @@ export const FONT_URL = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}
 export const FONTS = ["Noto Sans Regular", "Noto Sans Bold"] as const;
 export const ATTRIBUTION = "OpenFreeMap © OpenMapTiles © OpenStreetMap · Relieve: Mapzen/AWS";
 
-/** Rutas absolutas de los archivos descargados en el teléfono. */
-export type OfflineFiles = { vector: string; dem: string; fontsDir: string };
+type TileSource = { url: string } | { tiles: string[]; minzoom: number; maxzoom: number };
+/** De dónde lee el mapa lo descargado: archivos en el teléfono, la base de datos en el navegador. */
+export type OfflineFiles = { vector: TileSource; dem: TileSource; glyphs: string };
 
 const regular = ["Noto Sans Regular"];
 const bold = ["Noto Sans Bold"];
@@ -22,16 +23,16 @@ const width = (...stops: number[]): any => ["interpolate", ["exponential", 1.4],
  */
 export function buildStyle(offline: OfflineFiles | null): StyleSpecification {
   const vector: any = offline
-    ? { type: "vector", url: `mbtiles://${offline.vector}` }
+    ? { type: "vector", ...offline.vector }
     : { type: "vector", url: VECTOR_TILEJSON };
   const dem: any = offline
-    ? { type: "raster-dem", url: `mbtiles://${offline.dem}`, tileSize: 256, encoding: "terrarium" }
+    ? { type: "raster-dem", ...offline.dem, tileSize: 256, encoding: "terrarium" }
     : { type: "raster-dem", tiles: [DEM_TILES], tileSize: 256, minzoom: 0, maxzoom: 12, encoding: "terrarium" };
   const v = (id: string, type: string, sourceLayer: string, rest: object): any => ({ id, type, source: "base", "source-layer": sourceLayer, ...rest });
 
   return {
     version: 8,
-    glyphs: offline ? `file://${offline.fontsDir}/{fontstack}/{range}.pbf` : FONT_URL,
+    glyphs: offline?.glyphs ?? FONT_URL,
     sources: { base: vector, dem },
     layers: [
       { id: "fondo", type: "background", paint: { "background-color": "#F1EFE6" } },

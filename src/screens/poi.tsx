@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { Image, Linking, ScrollView, View } from "react-native";
+import { COLUMN } from "@/components/page";
 import { Button, Notice, Text } from "@/components/ui";
 import { poiSummary, poiTitle } from "@/components/poi-label";
 import { formatDate, formatM, NO_DATA } from "@/domain/format";
@@ -34,7 +35,7 @@ export function PoiScreen() {
   const phone = hut?.phone?.split(/[;,/]/)[0].replace(/[^\d+]/g, "");
 
   return (
-    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 48 }}>
+    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 48, ...COLUMN }}>
       <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
         <Image source={pins[poi.kind]} style={{ width: 28, height: 28 }} />
         <View style={{ flex: 1 }}>

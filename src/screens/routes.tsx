@@ -9,7 +9,7 @@ import { Button, Empty, Notice, Row, Text } from "@/components/ui";
 import { formatDuration, formatKm, formatM } from "@/domain/format";
 import { useStored } from "@/hooks/use-stored";
 import { useTheme } from "@/hooks/use-theme";
-import { getMapStatus, SUPPORTED, type MapStatus } from "@/offline/route-map";
+import { getMapStatus, type MapStatus } from "@/offline/route-map";
 import { pickGpx } from "@/services/pick-file";
 import { listRoutes, type SavedRoute } from "@/storage/routes";
 
@@ -62,7 +62,7 @@ export function RoutesScreen() {
                 <Text kind="small" muted>
                   {[formatKm(route.stats.distanceM), route.stats.ascentM !== null && `+${formatM(route.stats.ascentM)}`, route.stats.durationMin !== null && formatDuration(route.stats.durationMin)].filter(Boolean).join(" · ")}
                 </Text>
-                {SUPPORTED && <Text kind="small" color={ready ? t.accent : t.warning}>{text}</Text>}
+                <Text kind="small" color={ready ? t.accent : t.warning}>{text}</Text>
               </View>
               <Icon name="chevron" color={t.muted} />
             </Row>

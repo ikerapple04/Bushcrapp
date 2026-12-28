@@ -1,9 +1,7 @@
 # Compila la app para iPhone sin firmar. La firma la pone Sideloadly al instalarla con tu cuenta de Apple.
 name: App para iPhone
+# Se lanza a mano: Actions → App para iPhone → Run workflow.
 on:
-  push:
-    branches: [main, app-rutas-v1]
-    paths-ignore: ["**.md"]
   workflow_dispatch:
 permissions:
   contents: read

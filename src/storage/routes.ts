@@ -1,18 +1,9 @@
-import { boundsOf, simplify } from "@/domain/geo";
-import { routeStats } from "@/domain/route-stats";
-import type { Bounds, LngLat, Route, RouteStats, TrackPoint } from "@/domain/types";
-import { getDb, notifyChange } from "./db";
+import type { Route, TrackPoint } from "@/domain/types";
+import { notifyChange } from "./changes";
+import { getDb } from "./db";
+import { describeRoute, type SavedRoute } from "./saved-route";
 
-/** Lo necesario para listar una ruta sin leer su recorrido completo. */
-export type SavedRoute = Omit<Route, "track"> & {
-  stats: RouteStats;
-  bounds: Bounds;
-  /** Recorrido simplificado, para dibujarlo en listas y en el mapa general. */
-  preview: LngLat[];
-  savedAt: string;
-  poisAt: string | null;
-  poisMissing: string | null;
-};
+export type { SavedRoute };
 
 type Row = { id: string; meta: string; track: string; saved_at: string; pois_at: string | null; pois_missing: string | null };
 const toSaved = (r: Omit<Row, "track">): SavedRoute => ({
@@ -21,18 +12,12 @@ const toSaved = (r: Omit<Row, "track">): SavedRoute => ({
 const COLUMNS = "id, meta, saved_at, pois_at, pois_missing";
 
 export async function saveRoute(route: Route): Promise<void> {
-  const { id, track, ...rest } = route;
-  const meta = {
-    ...rest,
-    stats: routeStats(track),
-    bounds: boundsOf(track),
-    preview: simplify(track, 15).map((p): LngLat => [p.lng, p.lat]),
-  };
+  const { id, ...meta } = describeRoute(route);
   const db = await getDb();
   await db.runAsync(
     `INSERT INTO routes (id, meta, track, saved_at) VALUES (?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET meta = excluded.meta, track = excluded.track`,
-    [id, JSON.stringify(meta), JSON.stringify(track.map((p) => [p.lng, p.lat, p.ele])), new Date().toISOString()],
+    [id, JSON.stringify(meta), JSON.stringify(route.track.map((p) => [p.lng, p.lat, p.ele])), new Date().toISOString()],
   );
   notifyChange();
 }

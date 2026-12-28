@@ -19,7 +19,9 @@ import { getSetting } from "@/storage/settings";
 
 type Found = { loading?: boolean; results?: RouteSummary[]; error?: unknown };
 type Tab = "osm" | "camptocamp" | "otros";
-const TABS: [Tab, string][] = [["osm", "Senderos señalizados"], ["camptocamp", "Salidas de gente"], ["otros", "Otros portales"]];
+const WEB = process.env.EXPO_OS === "web";
+// Camptocamp exige un contacto que el navegador no deja enviar: en la web se abre su página, como los demás.
+const TABS: [Tab, string][] = [["osm", "Senderos señalizados"], ...(WEB ? [] : ([["camptocamp", "Salidas de gente"]] as [Tab, string][])), ["otros", WEB ? "Rutas de gente" : "Otros portales"]];
 const ABOUT = {
   osm: "GR, PR y otros caminos marcados, de OpenStreetMap.",
   camptocamp: "Recorridos grabados por montañeros, de Camptocamp.",
@@ -31,7 +33,8 @@ const SITES = [
   ["AllTrails", "https://www.alltrails.com/es/"],
   ["Visorando", "https://www.visorando.com"],
   ["Strava", "https://www.strava.com/routes"],
-] as const;
+  ["Camptocamp", "https://www.camptocamp.org/outings?act=hiking"],
+].filter(([name]) => WEB || name !== "Camptocamp");
 
 export function SearchScreen() {
   const t = useTheme();
@@ -145,7 +148,7 @@ function OtherPortals({ onImported }: { onImported: (id: string) => void }) {
   };
   return (
     <>
-      <Text>Descarga el archivo GPX en la web del portal y ábrelo aquí. También puedes compartirlo con esta app desde Archivos o Descargas.</Text>
+      <Text>{`Descarga el archivo GPX en la web del portal y ábrelo aquí.${WEB ? "" : " También puedes compartirlo con esta app desde Archivos o Descargas."}`}</Text>
       <Text kind="small" muted>Algunos portales piden cuenta o suscripción para descargar el GPX.</Text>
       <View>
         {SITES.map(([name, url]) => (

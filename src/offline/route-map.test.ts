@@ -20,6 +20,8 @@ const route: Route = {
   id: "osm-1", name: "R", source: { name: "t", url: "", date: null }, eleSource: null, notice: null,
   track: [{ lng: 0.65, lat: 42.63, ele: null }, { lng: 0.655, lat: 42.66, ele: null }],
 };
+/** Archivo del teléfono al que apunta una dirección del mapa. */
+const onDisk = (source: object) => (source as { url: string }).url.replace("mbtiles://", "");
 beforeEach(async () => {
   mockGet.mockReset().mockImplementation(serve);
   await deleteRouteMap("osm-1");
@@ -33,8 +35,8 @@ test("completa: archivos en su sitio, letras guardadas y altitudes rellenadas", 
   expect(status).toMatchObject({ state: "completa", done: status.total });
   expect(status.bytes).toBeGreaterThan(0);
   const files = (await getOfflineFiles("osm-1"))!;
-  expect(fs.existsSync(files.vector) && fs.existsSync(files.dem)).toBe(true);
-  expect(fs.existsSync(`${files.fontsDir}/Noto Sans Regular/9472-9727.pbf`)).toBe(true);
+  expect(fs.existsSync(onDisk(files.vector)) && fs.existsSync(onDisk(files.dem))).toBe(true);
+  expect(fs.existsSync(files.glyphs.replace("file://", "").replace("{fontstack}", "Noto Sans Regular").replace("{range}", "9472-9727"))).toBe(true);
   expect(await getRoute("osm-1")).toMatchObject({ eleSource: "terreno", track: [{ ele: 2048 }, { ele: 2048 }] });
 });
 
@@ -60,7 +62,7 @@ test("si se para no figura como disponible, y al continuar termina", async () =>
 test("si alguien borra los archivos, deja de figurar como disponible y se puede rehacer", async () => {
   await downloadRouteMap("osm-1");
   const files = (await getOfflineFiles("osm-1"))!;
-  fs.rmSync(files.vector);
+  fs.rmSync(onDisk(files.vector));
   expect((await getMapStatus("osm-1")).state).toBe("parcial");
   await downloadRouteMap("osm-1");
   expect((await getMapStatus("osm-1")).state).toBe("completa");
@@ -70,7 +72,7 @@ test("borrar el mapa libera el espacio y conserva la ruta", async () => {
   await downloadRouteMap("osm-1");
   const files = (await getOfflineFiles("osm-1"))!;
   await deleteRouteMap("osm-1");
-  expect(fs.existsSync(files.vector)).toBe(false);
+  expect(fs.existsSync(onDisk(files.vector))).toBe(false);
   expect((await getMapStatus("osm-1")).state).toBe("ninguna");
   expect(await getRoute("osm-1")).not.toBeNull();
 });

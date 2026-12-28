@@ -1,7 +1,7 @@
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { buildStyle, FONTS } from "./style";
 
-const files = { vector: "/data/r/base.mbtiles", dem: "/data/r/relieve.mbtiles", fontsDir: "/data/fuentes" };
+const files = { vector: { url: "mbtiles:///data/r/base.mbtiles" }, dem: { url: "mbtiles:///data/r/relieve.mbtiles" }, glyphs: "file:///data/fuentes/{fontstack}/{range}.pbf" };
 test.each([["con conexión", null], ["sin conexión", files]])("estilo válido %s", (_, offline) => {
   expect(validateStyleMin(buildStyle(offline)).map((e) => e.message)).toEqual([]);
 });

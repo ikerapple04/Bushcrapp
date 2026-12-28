@@ -9,9 +9,9 @@ import { kindName } from "@/components/poi-label";
 import { Button, Chip, Notice, Text } from "@/components/ui";
 import type { Bounds, LngLat, PoiKind } from "@/domain/types";
 import { useSession } from "@/hooks/use-session";
-import { WEB_TABS } from "@/components/page";
 import { useStored } from "@/hooks/use-stored";
 import { useTheme } from "@/hooks/use-theme";
+import { useWide } from "@/hooks/use-wide";
 import type { MapHandle } from "@/map/overlay";
 import { RouteMap } from "@/map/route-map";
 import { refreshZonePois } from "@/services/library";
@@ -27,6 +27,7 @@ const KINDS: PoiKind[] = ["refugio", "agua", "mirador", "cima"];
 export function MapScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const wide = useWide();
   const map = useRef<MapHandle>(null);
   const session = useSession();
   const routes = useStored(listRoutes);
@@ -91,7 +92,7 @@ export function MapScreen() {
         lines={(routes ?? []).map((r) => ({ id: r.id, coordinates: r.preview }))}
         pois={(pois ?? []).filter((p) => shown.includes(p.kind))}
         position={me}
-        bottomInset={76}
+        bottomInset={wide ? 0 : 76}
         onPoiPress={(id) => router.push({ pathname: "/punto/[id]", params: { id } })}
         onLinePress={(id) => router.push({ pathname: "/ruta/[id]", params: { id } })}
         onView={(v) => {
@@ -99,7 +100,7 @@ export function MapScreen() {
           void setSetting("lastView", v);
         }}
       />
-      <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 10 + WEB_TABS, left: 0, right: 0, gap: 10 }}>
+      <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top + 10, left: 0, right: 0, maxWidth: 560, gap: 10 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }}>
           {KINDS.map((k) => (
             <Chip
@@ -121,7 +122,7 @@ export function MapScreen() {
           {message && <Notice tone={message.tone}>{message.text}</Notice>}
         </View>
       </View>
-      <View style={{ position: "absolute", bottom: 14, left: 14, right: 14, flexDirection: "row", gap: 10 }}>
+      <View style={{ position: "absolute", bottom: 14, left: 14, right: 14, maxWidth: 460, flexDirection: "row", gap: 10 }}>
         <Button style={{ flex: 1 }} label="Buscar refugios y agua aquí" icon="download" busy={busy === "zona"} onPress={findHere} />
         <Pressable
           accessibilityRole="button"

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { onStorageChange } from "@/storage/db";
+import { onStorageChange } from "@/storage/changes";
 
 /** Lee datos guardados y los vuelve a leer cuando cambian. undefined mientras carga. */
 export function useStored<T>(load: () => Promise<T>, key = ""): T | undefined {

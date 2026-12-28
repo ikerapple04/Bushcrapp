@@ -6,7 +6,7 @@ import { endSession, getSessionView } from "@/navigation/session";
 import { stopTracking } from "@/navigation/tracker";
 import { fillElevations } from "@/offline/elevation";
 import { onlineDem } from "@/offline/net";
-import { deleteRouteMap, downloadRouteMap, SUPPORTED } from "@/offline/route-map";
+import { deleteRouteMap, downloadRouteMap } from "@/offline/route-map";
 import { downloadOuting } from "@/portals/camptocamp";
 import { downloadOsmRoute, poisInBounds, poisNearTrack } from "@/portals/osm";
 import { hutsInBounds, mergeHuts } from "@/portals/refuges-info";
@@ -88,7 +88,7 @@ export async function refreshZonePois(bounds: Bounds): Promise<{ count: number; 
 
 /** Todo lo necesario para ir sin cobertura: mapa y puntos. Si uno falla, el otro se guarda igual. */
 export async function downloadForOffline(routeId: string): Promise<void> {
-  const [map, pois] = await Promise.allSettled([SUPPORTED ? downloadRouteMap(routeId) : Promise.resolve(), refreshRoutePois(routeId)]);
+  const [map, pois] = await Promise.allSettled([downloadRouteMap(routeId), refreshRoutePois(routeId)]);
   if (map.status === "rejected") throw map.reason;
   if (pois.status === "rejected") throw pois.reason;
 }

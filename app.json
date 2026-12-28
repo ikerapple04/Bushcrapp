@@ -68,12 +68,16 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Para mostrar dónde estás y guiarte por la ruta. Tu posición no sale del teléfono.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": "Con la ubicación aproximada no se puede seguir un sendero.",
+          "motionUsagePermission": false,
           "isIosBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true,
           "androidForegroundServiceIcon": "./assets/images/notification.png"
         }
       ],
-      ["expo-notifications", { "icon": "./assets/images/notification.png", "color": "#0F5C4D", "defaultChannel": "desvio" }]
+      ["expo-notifications", { "icon": "./assets/images/notification.png", "color": "#0F5C4D", "defaultChannel": "desvio", "enableRemoteNotifications": false }]
     ],
     "experiments": { "typedRoutes": true, "reactCompiler": true }
   }

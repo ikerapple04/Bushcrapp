@@ -40,7 +40,7 @@ export const alertsAllowed = async () => (await Notifications.getPermissionsAsyn
 async function startUpdates(): Promise<StartResult> {
   const permission = await Location.requestForegroundPermissionsAsync();
   if (!permission.granted) return "sin-permiso";
-  if (permission.android && permission.android.accuracy !== "fine") return "sin-precision";
+  if (permission.ios?.accuracy === "reduced" || (permission.android && permission.android.accuracy !== "fine")) return "sin-precision";
   if (!(await Location.hasServicesEnabledAsync())) return "gps-apagado";
   await prepareAlerts().catch(() => {});
   try {

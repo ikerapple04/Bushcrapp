@@ -1,14 +1,5 @@
-import { useIncomingShare } from "expo-sharing";
-import { router } from "expo-router";
-import { useEffect } from "react";
-
-/** Abre los GPX que llegan con el botón «Compartir» de otra app. */
-export function useSharedFile() {
-  const { resolvedSharedPayloads, clearSharedPayloads } = useIncomingShare();
-  const uri = resolvedSharedPayloads.find((p) => p.contentUri)?.contentUri;
-  useEffect(() => {
-    if (!uri) return;
-    clearSharedPayloads();
-    router.navigate({ pathname: "/importar", params: { uri } });
-  }, [uri, clearSharedPayloads]);
-}
+/**
+ * Solo hace falta en Android. En iPhone los GPX compartidos llegan como archivo abierto (`+native-intent.ts`),
+ * y pedir aquí los compartidos cerraría la app: esa función necesita una extensión que no usamos.
+ */
+export function useSharedFile() {}

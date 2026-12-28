@@ -12,6 +12,18 @@ No necesita cuentas, claves ni servicios de pago.
 
 Camptocamp pide un contacto a cada app: se escribe en Ajustes. También pide que se le avise antes de crear una app con sus datos.
 
+## Instalar en el iPhone
+
+Es gratis, con tu cuenta de Apple normal. Necesitas un ordenador con Windows o Mac y un cable.
+
+1. En GitHub, abre **Actions → App para iPhone**, entra en la última ejecución correcta y descarga `rutas-montana-iphone`. Descomprímelo: dentro está `rutas-montana.ipa`.
+2. Instala [Sideloadly](https://sideloadly.io) en el ordenador. En Windows también pide iTunes e iCloud descargados de la web de Apple, no de Microsoft Store.
+3. Conecta el iPhone, arrastra el `.ipa` a Sideloadly, escribe tu cuenta de Apple y pulsa **Start**.
+4. En el iPhone, activa **Ajustes → Privacidad y seguridad → Modo de desarrollador** y reinícialo.
+5. En **Ajustes → General → VPN y gestión de dispositivos**, confía en tu cuenta.
+
+Apple hace que caduque a los 7 días. Para renovarla, repite el paso 3 **sin borrar la app**: se conservan las rutas y los mapas. Renuévala siempre antes de salir a la montaña, porque caducada no se abre.
+
 ## Desarrollo
 
 ```bash
@@ -19,7 +31,7 @@ npm install
 npm test
 npm run typecheck
 npm run web    # vista previa en el navegador, sin mapas descargados
-npm run apk    # crea android/app/build/outputs/apk/release/app-release.apk
+npm run apk    # Android: crea android/app/build/outputs/apk/release/app-release.apk
 ```
 
 `npm run apk` necesita el SDK de Android y Java 17. El mapa usa código nativo, así que no funciona en Expo Go.
@@ -46,7 +58,9 @@ Haz esto en un paseo corto y conocido:
 4. Con la pantalla apagada, aléjate más de 50 m del camino. Debe sonar y vibrar.
 5. Mira cuánta batería ha gastado.
 
-Si el aviso no llega con la pantalla apagada, quita la optimización de batería para esta app en los ajustes de Android. Algunas marcas cierran las apps en segundo plano.
+En iPhone, no cierres la app deslizándola hacia arriba durante la ruta: dejaría de seguirte. Bloquear la pantalla o cambiar de app no la para.
+
+En Android, si el aviso no llega con la pantalla apagada, quita la optimización de batería para esta app.
 
 ## Datos
 

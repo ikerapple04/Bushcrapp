@@ -1,0 +1,53 @@
+# Compila la app para iPhone sin firmar. La firma la pone Sideloadly al instalarla con tu cuenta de Apple.
+name: App para iPhone
+on:
+  push:
+    branches: [main, app-rutas-v1]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compilar:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx expo prebuild -p ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Compilar
+        working-directory: ios
+        run: |
+          set -o pipefail
+          NAME=$(basename *.xcworkspace .xcworkspace)
+          xcodebuild -workspace "$NAME.xcworkspace" -scheme "$NAME" -configuration Release \
+            -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*src/|\*\* " || { tail -80 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+      - name: Empaquetar
+        run: |
+          APP=$(ls -d ios/build/Build/Products/Release-iphoneos/*.app)
+          test -s "$APP/main.jsbundle"
+          mkdir -p salida/Payload
+          cp -R "$APP" salida/Payload/
+          (cd salida && zip -qry rutas-montana.ipa Payload && rm -r Payload)
+          ls -lh salida
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rutas-montana-iphone
+          path: salida/rutas-montana.ipa
+          if-no-files-found: error
+          retention-days: 30

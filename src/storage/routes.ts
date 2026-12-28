@@ -50,12 +50,6 @@ export async function getRoute(id: string): Promise<(SavedRoute & { track: Track
   return { ...toSaved(row), track };
 }
 
-export async function renameRoute(id: string, name: string): Promise<void> {
-  const db = await getDb();
-  await db.runAsync("UPDATE routes SET meta = json_set(meta, '$.name', ?) WHERE id = ?", [name, id]);
-  notifyChange();
-}
-
 export async function deleteRouteRow(id: string): Promise<void> {
   const db = await getDb();
   await db.runAsync("DELETE FROM routes WHERE id = ?", [id]);

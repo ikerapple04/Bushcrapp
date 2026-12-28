@@ -43,7 +43,7 @@ function toPoint(p: XmlPoint): TrackPoint {
   return { lng, lat, ele: Number.isFinite(ele) ? ele : null };
 }
 
-export function parseGpx(xml: string): { name: string | null; track: TrackPoint[] } {
+export function parseGpx(xml: string): { name: string | null; creator: string | null; track: TrackPoint[] } {
   let gpx: any;
   try {
     gpx = parser.parse(xml)?.gpx;
@@ -65,5 +65,5 @@ export function parseGpx(xml: string): { name: string | null; track: TrackPoint[
   }
   if (track.length < 2) throw new GpxError("sin-recorrido");
   const owner = (usingTracks ? gpx.trk : gpx.rte)[0];
-  return { name: text(owner?.name) ?? text(gpx.metadata?.name), track };
+  return { name: text(owner?.name) ?? text(gpx.metadata?.name), creator: text(gpx.creator), track };
 }

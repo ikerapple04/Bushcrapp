@@ -1,56 +1,53 @@
-# Welcome to your Expo app 👋
+# Rutas de montaña
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App para uso personal: encuentra rutas en varios portales, guárdalas en el teléfono y síguelas en tiempo real sin cobertura, con refugios, agua, cimas y miradores.
 
-## Get started
+No necesita cuentas, claves ni servicios de pago.
 
-1. Install dependencies
+## Qué hace
 
-   ```bash
-   npm install
-   ```
+- **Buscar rutas.** Senderos señalizados de OpenStreetMap y salidas grabadas por gente en Camptocamp. De Wikiloc, Komoot, AllTrails y otros, descarga el GPX en su web y ábrelo o compártelo con la app.
+- **Guardar sin conexión.** Descarga el mapa con relieve, los refugios y el agua de cada ruta. La descarga se puede parar y continuar.
+- **Seguir la ruta.** Muestra lo que queda, el desnivel pendiente y el siguiente refugio. Avisa si te alejas más de 50 m del camino, también con la pantalla apagada.
 
-2. Start the app
+Camptocamp pide un contacto a cada app: se escribe en Ajustes. También pide que se le avise antes de crear una app con sus datos.
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Desarrollo
 
 ```bash
-npm run reset-project
+npm install
+npm test
+npm run typecheck
+npm run web    # vista previa en el navegador, sin mapas descargados
+npm run apk    # crea android/app/build/outputs/apk/release/app-release.apk
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`npm run apk` necesita el SDK de Android y Java 17 o posterior. El mapa usa código nativo, así que no funciona en Expo Go.
 
-### Other setup steps
+## Organización
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Carpeta | Contenido |
+| --- | --- |
+| `src/domain` | Cálculos: GPX, desnivel, tiempo MIDE, progreso y desvío |
+| `src/portals` | OpenStreetMap, Refuges.info y Camptocamp |
+| `src/offline` | Teselas, mapas descargados y altitudes |
+| `src/navigation` | Ruta en marcha y GPS en segundo plano |
+| `src/map` | Estilo del mapa y componente |
+| `src/storage` | Base de datos del teléfono |
+| `src/screens` | Pantallas; `src/app` solo contiene las direcciones |
 
-## Learn more
+## Prueba antes de confiar en ella
 
-To learn more about developing your project with Expo, look at the following resources:
+Haz esto en un paseo corto y conocido:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. Descarga una ruta con wifi y comprueba que pone «Disponible sin conexión».
+2. Activa el modo avión, cierra la app y vuelve a abrirla. El mapa, el relieve y los nombres deben verse.
+3. Empieza la ruta, apaga la pantalla y camina 10 minutos. Al encenderla, tu posición debe estar al día.
+4. Con la pantalla apagada, aléjate más de 50 m del camino. Debe sonar y vibrar.
+5. Mira cuánta batería ha gastado.
 
-## Join the community
+Si el aviso no llega con la pantalla apagada, quita la optimización de batería para esta app en los ajustes de Android. Algunas marcas cierran las apps en segundo plano.
 
-Join our community of developers creating universal apps.
+## Datos
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+OpenStreetMap (ODbL), Refuges.info (CC BY-SA 2.0), Camptocamp (CC BY-NC-ND en las salidas), OpenFreeMap y OpenMapTiles, y Terrain Tiles de Mapzen en AWS.

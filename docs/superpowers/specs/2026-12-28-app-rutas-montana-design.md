@@ -1,5 +1,13 @@
 # App de rutas de montaña: diseño
 
+> **Actualización del 28 de diciembre de 2026.** Tras aprobar este documento se pidió una app gratuita, de uso personal y con más portales de rutas. Cambia lo siguiente y, donde haya diferencias, vale esta nota:
+>
+> - Los datos se descargan desde el teléfono, no se incluyen al compilar. No hay catálogo propio.
+> - Portales: OpenStreetMap (senderos señalizados), Camptocamp (salidas de gente), Refuges.info (refugios) y archivos GPX de cualquier otro portal. Wikiloc y similares se abren en su web: no se extraen datos de ellas.
+> - Cada mapa descargado es un par de archivos MBTiles por ruta, escritos por la app. No hace falta alojar nada.
+> - Se entrega como APK, sin tiendas. No hay dificultad estimada, porque los portales no la dan de forma fiable.
+> - El navegador sirve de vista previa, sin mapas descargados.
+
 Estado: propuesta aprobada el 28-12-2026. Lo marcado con **(decisión mía)** no se habló y se puede cambiar.
 
 ## Para qué

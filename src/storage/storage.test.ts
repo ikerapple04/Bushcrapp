@@ -1,6 +1,6 @@
 import type { Poi, Route } from "@/domain/types";
 import { getPoi, getPois, replacePois } from "./pois";
-import { deleteRouteRow, getRoute, listRoutes, renameRoute, saveRoute, setPoisStatus } from "./routes";
+import { deleteRouteRow, getRoute, listRoutes, saveRoute, setPoisStatus } from "./routes";
 import { getSetting, setSetting } from "./settings";
 
 jest.mock("expo-sqlite", () => require("@/testing/sqlite-mock"));
@@ -11,14 +11,13 @@ const route: Route = {
 };
 const poi = (id: string, lat: number): Poi => ({ id, kind: "agua", name: null, lng: 0.6, lat, ele: null, source: route.source, water: { drinkable: null } });
 
-test("guardar, listar, abrir, renombrar y borrar una ruta", async () => {
+test("guardar, listar, abrir, actualizar y borrar una ruta", async () => {
   await saveRoute(route);
   const [listed] = await listRoutes();
   expect(listed).toMatchObject({ id: "osm-1", name: route.name, stats: { ascentM: 300, descentM: 200 }, poisAt: null });
   expect(listed).not.toHaveProperty("track");
   expect((await getRoute("osm-1"))!.track).toEqual(route.track);
   await setPoisStatus("osm-1", null);
-  await renameRoute("osm-1", "Mi 'ruta'");
   await saveRoute({ ...route, name: "Otra vez" });
   expect(await getRoute("osm-1")).toMatchObject({ name: "Otra vez", poisAt: expect.any(String) });
   await deleteRouteRow("osm-1");

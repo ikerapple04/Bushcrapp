@@ -54,3 +54,26 @@ export function toMercator([lng, lat]: LngLat): [number, number] {
 export function fromMercator([x, y]: [number, number]): LngLat {
   return [(x / MERC) * 180, (Math.atan(Math.exp((y / MERC) * Math.PI)) * 360) / Math.PI - 90];
 }
+
+/** Reduce puntos sin separarse más de `toleranceM` del trazado original (Douglas-Peucker). */
+export function simplify<T extends { lng: number; lat: number }>(points: T[], toleranceM: number): T[] {
+  if (points.length < 3) return points;
+  const keep = new Uint8Array(points.length);
+  keep[0] = keep[points.length - 1] = 1;
+  const stack: [number, number][] = [[0, points.length - 1]];
+  while (stack.length) {
+    const [from, to] = stack.pop()!;
+    let worst = toleranceM;
+    let at = -1;
+    for (let i = from + 1; i < to; i++) {
+      const o: LngLat = [points[i].lng, points[i].lat];
+      const { distM } = nearestOnSegment(toLocalM(o, [points[from].lng, points[from].lat]), toLocalM(o, [points[to].lng, points[to].lat]));
+      if (distM > worst) [worst, at] = [distM, i];
+    }
+    if (at > 0) {
+      keep[at] = 1;
+      stack.push([from, at], [at, to]);
+    }
+  }
+  return points.filter((_, i) => keep[i]);
+}

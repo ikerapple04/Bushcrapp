@@ -28,6 +28,8 @@ export type Poi = {
   lat: number;
   ele: number | null;
   source: Source;
+  /** Otros portales que han aportado datos a este punto. */
+  otherSources?: Source[];
   hut?: HutInfo;
   water?: { drinkable: boolean | null };
 };
@@ -41,9 +43,24 @@ export type RouteStats = {
   durationMin: number | null;
 };
 
+export type PortalId = "osm" | "camptocamp";
+
+/** Una ruta encontrada en un portal, antes de descargarla. */
+export type RouteSummary = {
+  portal: PortalId;
+  id: string;
+  name: string;
+  detail: string;
+  bounds: Bounds | null;
+};
+
 export type Route = {
   id: string;
   name: string;
   source: Source;
+  /** De dónde salen las altitudes: del archivo, calculadas con el modelo del terreno, o no hay. */
+  eleSource: "archivo" | "terreno" | null;
+  /** Aviso que se muestra en la ficha, por ejemplo si el portal la tiene incompleta. */
+  notice: string | null;
   track: TrackPoint[];
 };

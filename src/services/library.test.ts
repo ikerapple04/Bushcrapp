@@ -2,7 +2,7 @@ import type { Poi } from "@/domain/types";
 import { getPois } from "@/storage/pois";
 import { getRoute, listRoutes, saveRoute } from "@/storage/routes";
 import { beginSession, getSessionView } from "@/navigation/session";
-import { downloadForOffline, importGpx, refreshRoutePois, removeRoute } from "./library";
+import { downloadForOffline, exportGpx, importGpx, refreshRoutePois, removeRoute, reverseRoute } from "./library";
 
 jest.mock("expo-sqlite", () => require("@/testing/sqlite-mock"));
 const mockOsm = jest.fn();
@@ -59,4 +59,25 @@ test("borrar la ruta en marcha apaga el GPS", async () => {
   expect(mockStop).toHaveBeenCalled();
   expect(getSessionView()).toBeNull();
   expect(await getRoute(id)).toBeNull();
+});
+test("los puntos de un GPX se guardan una vez, sobreviven al actualizar y se borran con su ruta", async () => {
+  const xml = gpx("Con marcas").replace("<trk>", '<wpt lat="42.64" lon="0.65"><name>Vado</name></wpt><trk>').replace('lat="42.66"', 'lat="42.67"');
+  const marked = await importGpx(xml, null);
+  await importGpx(xml, null);
+  mockOsm.mockResolvedValue([]);
+  mockHuts.mockResolvedValue([]);
+  await refreshRoutePois(marked);
+  expect(await all()).toEqual([`marca-${marked}-0`]);
+  expect((await exportGpx(marked))!.xml).toContain("<name>Vado</name>");
+  await removeRoute(marked);
+  expect(await all()).toEqual([]);
+});
+test("al revés cambia subida por bajada, y dos veces la deja como estaba", async () => {
+  const before = (await getRoute(id))!;
+  await reverseRoute(id);
+  const after = (await getRoute(id))!;
+  expect(after.track[0]).toEqual(before.track.at(-1));
+  expect([after.stats.ascentM, after.stats.descentM]).toEqual([before.stats.descentM, before.stats.ascentM]);
+  await reverseRoute(id);
+  expect(await getRoute(id)).toEqual(before);
 });

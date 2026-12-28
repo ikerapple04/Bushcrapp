@@ -3,4 +3,5 @@ export const pins = {
   agua: require("@/assets/pins/agua.png"),
   cima: require("@/assets/pins/cima.png"),
   mirador: require("@/assets/pins/mirador.png"),
+  marca: require("@/assets/pins/marca.png"),
 } as const;

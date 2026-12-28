@@ -4,7 +4,8 @@ export type Bounds = [number, number, number, number];
 
 export type TrackPoint = { lng: number; lat: number; ele: number | null };
 
-export type PoiKind = "refugio" | "agua" | "cima" | "mirador";
+/** «marca»: un punto que puso en su GPX quien grabó la ruta. */
+export type PoiKind = "refugio" | "agua" | "cima" | "mirador" | "marca";
 
 /** De dónde sale un dato. `date` es una fecha ISO, o null si el portal no la da. */
 export type Source = { name: string; url: string; date: string | null };
@@ -34,6 +35,8 @@ export type Poi = {
   otherSources?: Source[];
   hut?: HutInfo;
   water?: { drinkable: boolean | null };
+  /** Lo que escribió quien marcó el punto. */
+  note?: string | null;
 };
 
 export type RouteStats = {

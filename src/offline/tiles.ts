@@ -28,7 +28,9 @@ export function corridorTiles(track: TrackPoint[], minZoom: number, maxZoom: num
         samples.push({ lng: prev.lng + ((p.lng - prev.lng) * k) / steps, lat: prev.lat + ((p.lat - prev.lat) * k) / steps });
       }
     }
-    samples.push(p);
+    // Un GPX trae un punto cada pocos metros; para elegir teselas basta uno cada 100 m.
+    const last = samples.at(-1);
+    if (!last || i === track.length - 1 || distanceM([last.lng, last.lat], [p.lng, p.lat]) >= 100) samples.push(p);
   });
   const tiles = new Map<string, Tile>();
   for (let z = minZoom; z <= maxZoom; z++) {

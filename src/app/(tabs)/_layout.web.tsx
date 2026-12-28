@@ -20,10 +20,12 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   return (
     <Tabs style={{ flex: 1, flexDirection: wide ? "row-reverse" : "column", backgroundColor: t.background }}>
-      <View style={{ flex: 1 }}>
+      <View role="main" style={{ flex: 1 }}>
         <TabSlot style={{ flex: 1 }} />
       </View>
       <TabList
+        role="tablist"
+        aria-label="Secciones"
         style={
           wide
             ? { width: 220, flexDirection: "column", justifyContent: "flex-start", gap: 4, padding: 14, paddingTop: 24, backgroundColor: t.card, borderRightWidth: 1, borderColor: t.line }

@@ -1,4 +1,6 @@
 import { GpxError, parseGpx } from "./gpx";
+import { toGpx } from "./gpx-write";
+import type { Poi } from "./types";
 
 const wrap = (body: string) => `<?xml version="1.0"?><gpx version="1.1" creator="t">${body}</gpx>`;
 const pt = (tag: string, lat: number, lon: number, ele?: number | string) =>
@@ -58,4 +60,23 @@ test("errores con código", () => {
   expect(codeOf("hola")).toBe("invalido");
   expect(codeOf("<html><body>Inicia sesión</body></html>")).toBe("invalido");
   expect(codeOf(wrap(`<trk><trkseg>${pt("trkpt", 95, 0)}${pt("trkpt", 42, 0)}</trkseg></trk>`))).toBe("invalido");
+});
+
+test("lee los puntos marcados, y uno ilegible no impide abrir la ruta", () => {
+  const track = `<trk><trkseg>${pt("trkpt", 42, 0)}${pt("trkpt", 42.001, 0)}</trkseg></trk>`;
+  const { waypoints } = parseGpx(wrap(`<wpt lat="42.1" lon="0.2"><ele>1800</ele><name>Vado</name><desc>Cruzar por la derecha</desc></wpt><wpt lat="x" lon="0"/>${track}`));
+  expect(waypoints).toEqual([{ lat: 42.1, lng: 0.2, ele: 1800, name: "Vado", note: "Cruzar por la derecha" }]);
+});
+
+test("avisa si entre dos tramos falta camino, pero no por un corte corto del GPS", () => {
+  const two = (lat: number) => wrap(`<trk><trkseg>${pt("trkpt", 42, 0)}${pt("trkpt", 42.001, 0)}</trkseg><trkseg>${pt("trkpt", lat, 0)}${pt("trkpt", lat + 0.001, 0)}</trkseg></trk>`);
+  expect(parseGpx(two(42.002)).gaps).toBe(false);
+  expect(parseGpx(two(42.02)).gaps).toBe(true);
+});
+
+test("lo que se guarda en GPX se vuelve a leer igual", () => {
+  const track = [{ lng: 0.65, lat: 42.63, ele: 1500.5 }, { lng: 0.651, lat: 42.64, ele: null }];
+  const mark: Poi = { id: "m", kind: "marca", lng: 0.65, lat: 42.63, ele: null, name: "A & <B>", note: "\"ojo\"", source: { name: "", url: "", date: null } };
+  const back = parseGpx(toGpx({ name: "Pico <Ñ> & 'co'", track }, [mark]));
+  expect(back).toMatchObject({ name: "Pico <Ñ> & 'co'", track, gaps: false, waypoints: [{ name: "A & <B>", note: "\"ojo\"", lat: 42.63 }] });
 });

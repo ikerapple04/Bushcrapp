@@ -5,7 +5,7 @@ import { errorText } from "@/components/ask";
 import { COLUMN } from "@/components/page";
 import { Button, Notice, Text } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
-import { importFile } from "@/services/pick-file";
+import { importFile } from "@/services/import-file";
 
 export function ImportScreen() {
   const t = useTheme();

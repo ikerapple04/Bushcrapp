@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { encode } from "fast-png";
 import type { Route } from "@/domain/types";
 import { getRoute, saveRoute } from "@/storage/routes.web";
-import { deleteRouteMap, downloadRouteMap, getMapStatus, getOfflineFiles, readMapFile, stopDownload } from "./route-map.web";
+import { deleteRouteMap, downloadRouteMap, getAllOfflineFiles, getMapStatus, getOfflineFiles, readMapFile, stopDownload } from "./route-map.web";
 
 const mockGet = jest.fn();
 jest.mock("./net", () => ({ ...jest.requireActual("./net"), getBytes: (url: string, signal: AbortSignal) => mockGet(url, signal) }));
@@ -84,4 +84,10 @@ test("una tesela vacía no se vuelve a pedir", async () => {
   mockGet.mockClear();
   await downloadRouteMap("osm-1");
   expect(mockGet.mock.calls.filter(([u]) => u.startsWith("https://x/"))).toEqual([]);
+});
+test("el mapa general sin conexión encuentra las teselas de cualquier ruta", async () => {
+  await downloadRouteMap("osm-1");
+  const files = (await getAllOfflineFiles())!;
+  expect([...(await firstTile(files.vector))!]).toEqual([1, 2, 3]);
+  expect(await readUrl((files.vector as { tiles: string[] }).tiles[0], { z: "8", x: "1", y: "1" })).toBeNull();
 });

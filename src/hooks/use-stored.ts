@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { onStorageChange } from "@/storage/changes";
+import { onStorageChange, type Change } from "@/storage/changes";
 
-/** Lee datos guardados y los vuelve a leer cuando cambian. undefined mientras carga. */
-export function useStored<T>(load: () => Promise<T>, key = ""): T | undefined {
+/** Lee datos guardados y los vuelve a leer cuando cambian. undefined mientras carga. Las descargas de mapas solo cuentan si se pide «mapas». */
+export function useStored<T>(load: () => Promise<T>, key = "", watch: Change = "datos"): T | undefined {
   const [state, setState] = useState<{ key: string; value: T } | null>(null);
   const loader = useRef(load);
   useEffect(() => {
@@ -18,11 +18,11 @@ export function useStored<T>(load: () => Promise<T>, key = ""): T | undefined {
     };
     const safeRead = () => void read().catch((e) => console.warn(e));
     safeRead();
-    const off = onStorageChange(safeRead);
+    const off = onStorageChange((change) => (change === "datos" || watch === "mapas") && safeRead());
     return () => {
       alive = false;
       off();
     };
-  }, [key]);
+  }, [key, watch]);
   return state && state.key === key ? state.value : undefined;
 }

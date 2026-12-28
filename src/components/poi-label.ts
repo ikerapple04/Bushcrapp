@@ -1,11 +1,11 @@
 import { formatM } from "@/domain/format";
 import type { Poi, PoiKind } from "@/domain/types";
 
-export const kindName: Record<PoiKind, string> = { refugio: "Refugio", agua: "Agua", cima: "Cima", mirador: "Mirador" };
+export const kindName: Record<PoiKind, string> = { refugio: "Refugio", agua: "Agua", cima: "Cima", mirador: "Mirador", marca: "Punto de la ruta" };
 
 export function poiTitle(p: Poi): string {
   if (p.name) return p.name;
-  return { refugio: "Refugio sin nombre", agua: "Fuente", cima: "Cima sin nombre", mirador: "Mirador" }[p.kind];
+  return { refugio: "Refugio sin nombre", agua: "Fuente", cima: "Cima sin nombre", mirador: "Mirador", marca: "Punto sin nombre" }[p.kind];
 }
 
 /** Nunca afirma que un refugio esté abierto ni que el agua sea potable si el portal no lo dice. */

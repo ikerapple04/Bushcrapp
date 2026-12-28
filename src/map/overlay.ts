@@ -70,14 +70,13 @@ const collection = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => (
 const line = (coordinates: LngLat[], properties = {}): GeoJSON.Feature => ({ type: "Feature", properties, geometry: { type: "LineString", coordinates } });
 const point = (coordinates: LngLat, properties = {}): GeoJSON.Feature => ({ type: "Feature", properties, geometry: { type: "Point", coordinates } });
 
-export function overlayData({ lines, pois, position, guideTo }: RouteMapProps): Record<string, GeoJSON.FeatureCollection> {
-  return {
-    rutas: collection(lines.map((l) => line(l.coordinates, { id: l.id }))),
-    guia: collection(position && guideTo ? [line([position.lngLat, guideTo])] : []),
-    puntos: collection(pois.map((p) => point([p.lng, p.lat], { id: p.id, kind: p.kind, name: p.name ?? "" }))),
-    posicion: collection(position ? [point(position.lngLat, { buena: position.accuracyM !== null && position.accuracyM <= 50 })] : []),
-  };
-}
+export const overlayData = {
+  rutas: (lines: MapLine[]) => collection(lines.map((l) => line(l.coordinates, { id: l.id }))),
+  guia: (position: RouteMapProps["position"], guideTo: RouteMapProps["guideTo"]) => collection(position && guideTo ? [line([position.lngLat, guideTo])] : []),
+  puntos: (pois: Poi[]) => collection(pois.map((p) => point([p.lng, p.lat], { id: p.id, kind: p.kind, name: p.name ?? "" }))),
+  posicion: (position: RouteMapProps["position"]) =>
+    collection(position ? [point(position.lngLat, { buena: position.accuracyM !== null && position.accuracyM <= 50 })] : []),
+};
 
 /** Sin conexión solo hay mapa a partir de este nivel. */
 export const minZoom = (offline: OfflineFiles | null) => (offline ? 8 : 4);

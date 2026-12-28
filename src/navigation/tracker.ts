@@ -6,7 +6,7 @@ import { beginSession, endSession, getSessionView, handleFixes } from "./session
 
 const CHANNEL = "desvio";
 
-export type StartResult = "ok" | "sin-permiso" | "sin-precision" | "gps-apagado" | "error";
+export type StartResult = "ok" | "sin-permiso" | "sin-precision" | "gps-apagado" | "error" | "cancelada";
 
 async function alertOffRoute(distanceM: number) {
   await Notifications.scheduleNotificationAsync({

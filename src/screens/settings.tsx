@@ -8,7 +8,7 @@ import { getSetting, setSetting } from "@/storage/settings";
 
 const CREDITS = [
   ["Mapa: OpenFreeMap, © OpenMapTiles, datos de OpenStreetMap", "https://openfreemap.org"],
-  ["Senderos, refugios y fuentes: © colaboradores de OpenStreetMap, ODbL", "https://www.openstreetmap.org/copyright"],
+  ["Senderos, refugios, fuentes y lugares: © colaboradores de OpenStreetMap, ODbL", "https://www.openstreetmap.org/copyright"],
   ["Refugios: © colaboradores de Refuges.info, CC BY-SA 2.0", "https://www.refuges.info"],
   ["Salidas: © Camptocamp y sus autores, CC BY-NC-ND", "https://www.camptocamp.org"],
   ["Relieve: Terrain Tiles de Mapzen en AWS", "https://registry.opendata.aws/terrain-tiles/"],
@@ -52,7 +52,7 @@ export function SettingsScreen() {
       <View style={{ gap: 8 }}>
         <Text kind="heading">En la montaña</Text>
         <Text>Esta app es una ayuda. Lleva batería de sobra y otra forma de orientarte. En una emergencia, llama al 112.</Text>
-        <Text>Tu posición no sale de este dispositivo. Al buscar, los portales reciben solo la zona del mapa que miras o la ruta que descargas.</Text>
+        <Text>Tu posición no sale de este dispositivo. Al buscar, los portales reciben solo lo que escribes, la zona del mapa que miras o la ruta que descargas.</Text>
       </View>
       <View style={{ gap: 10 }}>
         <Text kind="heading">De dónde salen los datos</Text>

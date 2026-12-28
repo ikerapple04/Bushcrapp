@@ -1,10 +1,10 @@
-import * as Notifications from "expo-notifications";
-import { router } from "expo-router";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router/react-navigation";
 import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
+import { DialogHost } from "@/components/dialog-host";
+import { useAlertTap } from "@/hooks/use-alert-tap";
 import { useTheme } from "@/hooks/use-theme";
 import { useSharedFile } from "@/hooks/use-shared-file";
 import { restoreSession } from "@/navigation/session";
@@ -15,12 +15,10 @@ export default function Layout() {
   const t = useTheme();
   const base = useColorScheme() === "dark" ? DarkTheme : DefaultTheme;
   useSharedFile();
+  useAlertTap();
 
   useEffect(() => {
     void restoreSession();
-    if (process.env.EXPO_OS === "web") return;
-    const tap = Notifications.addNotificationResponseReceivedListener(() => router.navigate("/navegar"));
-    return () => tap.remove();
   }, []);
 
   return (
@@ -33,6 +31,7 @@ export default function Layout() {
         <Stack.Screen name="importar" options={{ title: "Abrir ruta" }} />
         <Stack.Screen name="navegar" options={{ headerShown: false }} />
       </Stack>
+      <DialogHost />
     </ThemeProvider>
   );
 }

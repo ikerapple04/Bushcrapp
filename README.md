@@ -10,6 +10,8 @@ No necesita cuentas, claves ni servicios de pago.
 
 - **Buscar rutas.** Senderos señalizados de OpenStreetMap y salidas grabadas por gente en Camptocamp. De Wikiloc, Komoot, AllTrails y otros, descarga el GPX en su web y ábrelo o compártelo con la app.
 - **Guardar sin conexión.** Descarga el mapa con relieve, los refugios y el agua de cada ruta. La descarga se puede parar y continuar.
+- **Moverte por el mapa.** Busca un pueblo, una cima o un valle. Sin conexión, la web enseña el mapa de todas las rutas descargadas.
+- **Tus archivos.** Abre varios GPX a la vez (en el ordenador también arrastrándolos), con los puntos que marcó su autor. Puedes hacer una ruta al revés y compartirla en GPX, por ejemplo para pasarla del ordenador al móvil.
 - **Seguir la ruta.** Muestra lo que queda, el desnivel pendiente y el siguiente refugio. Avisa si te alejas más de 50 m del camino, también con la pantalla apagada.
 
 ## Usar la web
@@ -61,7 +63,7 @@ npm run apk    # Android: crea android/app/build/outputs/apk/release/app-release
 | Carpeta | Contenido |
 | --- | --- |
 | `src/domain` | Cálculos: GPX, desnivel, tiempo MIDE, progreso y desvío |
-| `src/portals` | OpenStreetMap, Refuges.info y Camptocamp |
+| `src/portals` | OpenStreetMap (caminos, puntos y lugares), Refuges.info y Camptocamp |
 | `src/offline` | Teselas, mapas descargados y altitudes |
 | `src/navigation` | Ruta en marcha y GPS en segundo plano |
 | `src/map` | Estilo del mapa y componente |

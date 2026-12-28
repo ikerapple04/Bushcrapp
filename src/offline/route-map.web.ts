@@ -12,11 +12,20 @@ export type { MapStatus };
 
 /** Direcciones que el mapa pide a la base de datos del navegador en vez de a internet. */
 export const SCHEME = "mapa";
+/** «cualquiera»: busca la tesela en todos los mapas descargados. */
+const ANY = "cualquiera/";
 type Row = { done: number; total: number; bytes: number; complete: boolean };
 const active = new Map<string, AbortController>();
 
 /** Un trozo de mapa guardado; null si no se descargó o si ahí no hay nada. */
-export const readMapFile = async (path: string) => (await get<Uint8Array | null>("files", path)) ?? null;
+export async function readMapFile(path: string): Promise<Uint8Array | null> {
+  if (!path.startsWith(ANY)) return (await get<Uint8Array | null>("files", path)) ?? null;
+  for (const id of await keysUnder("maps", "")) {
+    const found = await get<Uint8Array | null>("files", id + path.slice(ANY.length - 1));
+    if (found) return found;
+  }
+  return null;
+}
 
 export async function getMapStatus(routeId: string): Promise<MapStatus> {
   const { done, total, bytes, complete } = (await get<Row>("maps", routeId)) ?? { done: 0, total: 0, bytes: 0, complete: null };
@@ -26,8 +35,14 @@ export async function getMapStatus(routeId: string): Promise<MapStatus> {
 
 /** De dónde leer el mapa, solo si está completo. */
 export async function getOfflineFiles(routeId: string): Promise<OfflineFiles | null> {
-  if (!(await get<Row>("maps", routeId))?.complete) return null;
-  const tiles = (layer: string, maxzoom: number) => ({ tiles: [`${SCHEME}://${routeId}/${layer}/{z}/{x}/{y}`], minzoom: MIN_ZOOM, maxzoom });
+  return (await get<Row>("maps", routeId))?.complete ? filesIn(routeId) : null;
+}
+
+/** Un solo mapa con todo lo descargado, para la pantalla general sin conexión. */
+export const getAllOfflineFiles = async (): Promise<OfflineFiles | null> => ((await keysUnder("maps", "")).length ? filesIn(ANY.slice(0, -1)) : null);
+
+function filesIn(folder: string): OfflineFiles {
+  const tiles = (layer: string, maxzoom: number) => ({ tiles: [`${SCHEME}://${folder}/${layer}/{z}/{x}/{y}`], minzoom: MIN_ZOOM, maxzoom });
   return { vector: tiles("base", MAX_ZOOM), dem: tiles("relieve", DEM_ZOOM), glyphs: `${SCHEME}://fuentes/{fontstack}/{range}` };
 }
 
@@ -49,7 +64,7 @@ export async function downloadRouteMap(routeId: string): Promise<void> {
   if (active.has(routeId)) return;
   const abort = new AbortController();
   active.set(routeId, abort);
-  notifyChange();
+  notifyChange("mapas");
   try {
     const route = await getRoute(routeId);
     if (!route) return;
@@ -61,7 +76,7 @@ export async function downloadRouteMap(routeId: string): Promise<void> {
     await update<Row>("maps", routeId, (old) => ({ bytes: 0, ...old, done: 0, total, complete: false }));
     const progress = async (done: number, newBytes: number) => {
       await update<Row>("maps", routeId, (old) => old && { ...old, done, bytes: old.bytes + newBytes });
-      notifyChange();
+      notifyChange("mapas");
     };
 
     const layer = async (name: string, template: string, tiles: typeof vector, before: number) => {
@@ -88,7 +103,7 @@ export async function downloadRouteMap(routeId: string): Promise<void> {
     await update<Row>("maps", routeId, (old) => old && { ...old, done: total, complete: true });
   } finally {
     active.delete(routeId);
-    notifyChange();
+    notifyChange("mapas");
   }
 }
 
@@ -103,5 +118,5 @@ export async function deleteRouteMap(routeId: string): Promise<void> {
     store("maps").delete(routeId);
     store("files").delete(under(`${routeId}/`));
   });
-  notifyChange();
+  notifyChange("mapas");
 }

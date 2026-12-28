@@ -6,6 +6,7 @@ export const mapColors = {
   agua: "#0B6BB5",
   cima: "#6B4423",
   mirador: "#6A3FA0",
+  marca: "#B4530A",
   position: "#1565E0",
 } as const;
 

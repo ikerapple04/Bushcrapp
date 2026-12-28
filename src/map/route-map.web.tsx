@@ -20,7 +20,6 @@ export function RouteMap(props: RouteMapProps) {
   const map = useRef<maplibre.Map | null>(null);
   const [ready, setReady] = useState(false);
   const latest = useRef(props);
-  const data = overlayData(props);
 
   useEffect(() => {
     latest.current = props;
@@ -31,12 +30,22 @@ export function RouteMap(props: RouteMapProps) {
     const m = new maplibre.Map({
       container: box.current as unknown as HTMLElement,
       style: buildStyle(offline) as maplibre.StyleSpecification,
-      bounds, minZoom: minZoom(offline), maxZoom: MAX_ZOOM,
+      bounds, minZoom: minZoom(offline), maxZoom: MAX_ZOOM, dragRotate: false, touchPitch: false,
       fitBoundsOptions: { padding: { top: 50, right: 36, bottom: 36 + (latest.current.bottomInset ?? 0), left: 36 } },
       // Lo descargado no trae los créditos; en línea los pone el propio servidor de mapas.
       attributionControl: { compact: true, customAttribution: offline ? ATTRIBUTION : undefined },
     });
     map.current = m;
+    // Fuera de lo descargado no hay mapa: es lo esperado y no hace falta anotarlo como fallo.
+    m.on("error", ({ error }) => {
+      if (error?.message && !error.message.includes("Fuera del mapa descargado")) console.warn(error.message);
+    });
+    // Sin querer es fácil girar el mapa con dos dedos y perder el norte.
+    m.touchZoomRotate.disableRotation();
+    if (matchMedia("(pointer: fine)").matches) {
+      m.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
+      m.addControl(new maplibre.ScaleControl(), "bottom-right");
+    }
     m.on("load", async () => {
       await Promise.all(
         Object.entries(pins).map(async ([name, source]) => {
@@ -59,9 +68,21 @@ export function RouteMap(props: RouteMapProps) {
     return () => m.remove();
   }, []);
 
+  // Cada capa por separado: con cada posición del GPS no hay que volver a enviar la ruta entera.
+  const { lines, pois, position, guideTo } = props;
+  const send = (id: keyof typeof overlayData, d: GeoJSON.FeatureCollection) =>
+    void (map.current?.getSource(id) as maplibre.GeoJSONSource | undefined)?.setData(d);
   useEffect(() => {
-    if (ready) for (const [id, d] of Object.entries(data)) (map.current?.getSource(id) as maplibre.GeoJSONSource | undefined)?.setData(d);
-  });
+    if (ready) send("rutas", overlayData.rutas(lines));
+  }, [ready, lines]);
+  useEffect(() => {
+    if (ready) send("puntos", overlayData.puntos(pois));
+  }, [ready, pois]);
+  useEffect(() => {
+    if (!ready) return;
+    send("posicion", overlayData.posicion(position));
+    send("guia", overlayData.guia(position, guideTo));
+  }, [ready, position, guideTo]);
 
   // Los créditos del mapa son obligatorios: se suben para que no los tapen los botones.
   const { bottomInset = 0 } = props;

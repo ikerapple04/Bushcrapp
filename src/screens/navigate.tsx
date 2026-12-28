@@ -41,7 +41,7 @@ export function NavigateScreen() {
   const wide = useWide();
   const session = useSession();
   const id = session?.routeId ?? "";
-  const data = useStored(() => load(id), id);
+  const data = useStored(() => load(id), id, "mapas");
   const map = useRef<MapHandle>(null);
   const zoomed = useRef(false);
   const [follow, setFollow] = useState(true);
@@ -57,7 +57,7 @@ export function NavigateScreen() {
       if (!(await restoreSession())) return alive && router.replace("/rutas");
       const result = await resumeTracking();
       if (!alive) return;
-      if (result !== "ok") setProblem(startProblem[result]);
+      if (result !== "ok" && result !== "cancelada") setProblem(startProblem[result]);
       setMute(!(await alertsAllowed().catch(() => true)));
     })();
     return () => {
@@ -106,7 +106,7 @@ export function NavigateScreen() {
               : null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.background }}>
+    <View role="main" style={{ flex: 1, backgroundColor: t.background }}>
       <RouteMap
         ref={map}
         key={files ? "sin-conexion" : "en-linea"}

@@ -46,6 +46,9 @@ export async function getOfflineFiles(routeId: string): Promise<OfflineFiles | n
   return row && filesOf(row);
 }
 
+/** Un solo mapa con todo lo descargado: solo existe en la web. */
+export const getAllOfflineFiles = async (): Promise<OfflineFiles | null> => null;
+
 async function downloadFonts(signal: AbortSignal) {
   for (const font of FONTS) {
     const dir = new Directory(fontsDir(), font);
@@ -69,7 +72,7 @@ export async function downloadRouteMap(routeId: string): Promise<void> {
   if (active.has(routeId)) return;
   const abort = new AbortController();
   active.set(routeId, abort);
-  notifyChange();
+  notifyChange("mapas");
   try {
     const route = await getRoute(routeId);
     if (!route) return;
@@ -96,7 +99,7 @@ export async function downloadRouteMap(routeId: string): Promise<void> {
     const progress = async (done: number, newBytes: number) => {
       bytes += newBytes;
       await db.runAsync("UPDATE maps SET done = ?, bytes = ? WHERE route_id = ? AND dir = ?", [done, bytes, routeId, dirName]);
-      notifyChange();
+      notifyChange("mapas");
     };
 
     await downloadFonts(abort.signal);
@@ -126,7 +129,7 @@ export async function downloadRouteMap(routeId: string): Promise<void> {
     await db.runAsync("UPDATE maps SET done = total, complete = 1 WHERE route_id = ? AND dir = ?", [routeId, dirName]);
   } finally {
     active.delete(routeId);
-    notifyChange();
+    notifyChange("mapas");
   }
 }
 
@@ -145,5 +148,5 @@ export async function deleteRouteMap(routeId: string): Promise<void> {
   while (active.has(routeId)) await new Promise((r) => setTimeout(r, 50));
   const row = await getRow(routeId);
   if (row) await removeMap(row);
-  notifyChange();
+  notifyChange("mapas");
 }

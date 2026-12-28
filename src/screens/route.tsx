@@ -19,11 +19,12 @@ import { pins } from "@/map/pins";
 import { RouteMap } from "@/map/route-map";
 import { startRoute, type StartResult } from "@/navigation/tracker";
 import { deleteRouteMap, getMapStatus, getOfflineFiles, stopDownload, type MapStatus } from "@/offline/route-map";
-import { downloadForOffline, refreshRoutePois, removeRoute } from "@/services/library";
+import { downloadForOffline, refreshRoutePois, removeRoute, reverseRoute } from "@/services/library";
+import { shareGpx } from "@/services/share-gpx";
 import { getPois } from "@/storage/pois";
 import { getRoute, type SavedRoute } from "@/storage/routes";
 
-export const startProblem: Record<Exclude<StartResult, "ok">, string> = {
+export const startProblem: Record<Exclude<StartResult, "ok" | "cancelada">, string> = {
   "sin-permiso": process.env.EXPO_OS === "web" ? "Sin permiso de ubicación no se puede seguir la ruta. Actívalo para esta web en los ajustes del navegador." : "Sin permiso de ubicación no se puede seguir la ruta. Actívalo en los ajustes del teléfono.",
   "sin-precision": "Has dado solo la ubicación aproximada. Para seguir un sendero hace falta la precisa: actívala en los ajustes del teléfono.",
   "gps-apagado": "El GPS está apagado. Enciéndelo y vuelve a empezar.",
@@ -33,23 +34,26 @@ export const startProblem: Record<Exclude<StartResult, "ok">, string> = {
 async function load(id: string) {
   const route = await getRoute(id);
   if (!route) return null;
-  const [map, files, pois] = await Promise.all([getMapStatus(id), getOfflineFiles(id), getPois(boundsOf(route.track, 1500))]);
-  return { route, map, files, along: poisAlong(route.track, pois) };
+  return { route, along: poisAlong(route.track, await getPois(boundsOf(route.track, 1500))) };
 }
+const loadMap = async (id: string) => ({ map: await getMapStatus(id), files: await getOfflineFiles(id) });
 
 export function RouteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTheme();
   const wide = useWide();
   const data = useStored(() => load(id), id);
+  const saved = useStored(() => loadMap(id), id, "mapas");
   const session = useSession();
   const [error, setError] = useState<{ text: string; settings?: boolean } | null>(null);
   const [starting, setStarting] = useState(false);
 
-  if (data === undefined) return <View style={{ flex: 1 }} />;
+  if (data === undefined || !saved) return <View style={{ flex: 1 }} />;
   if (data === null) return <View style={{ padding: 20 }}><Text>Esta ruta ya no está guardada.</Text></View>;
-  const { route, map, files, along } = data;
+  const { route, along } = data;
+  const { map, files } = saved;
   const { stats } = route;
+  const lines = [{ id, coordinates: route.track.map((p): [number, number] => [p.lng, p.lat]) }];
   const running = session?.routeId === id;
 
   const start = async () => {
@@ -61,8 +65,10 @@ export function RouteScreen() {
     const result = await startRoute(id);
     setStarting(false);
     if (result === "ok") router.push("/navegar");
-    else setError({ text: startProblem[result], settings: result.startsWith("sin-") });
+    else if (result !== "cancelada") setError({ text: startProblem[result], settings: result.startsWith("sin-") });
   };
+
+  const attempt = (action: () => Promise<void>) => action().then(() => setError(null), (e) => setError({ text: errorText(e) }));
 
   const remove = async () => {
     if (!(await ask("¿Borrar esta ruta?", "Se borran la ruta y su mapa descargado.", "Borrar", true))) return;
@@ -71,7 +77,7 @@ export function RouteScreen() {
   };
 
   // La lista deja fuera cimas y miradores: en el mapa ya se ven y aquí taparían lo importante.
-  const listed = along.filter((p) => p.poi.kind === "refugio" || p.poi.kind === "agua");
+  const listed = along.filter((p) => p.poi.kind === "refugio" || p.poi.kind === "agua" || p.poi.kind === "marca");
   const huts = along.filter((p) => p.poi.kind === "refugio" && !p.poi.hut?.closed);
   return (
     <Split
@@ -81,7 +87,7 @@ export function RouteScreen() {
           key={files ? "sin-conexion" : "en-linea"}
           offline={files}
           bounds={route.bounds}
-          lines={[{ id, coordinates: route.track.map((p) => [p.lng, p.lat]) }]}
+          lines={lines}
           pois={along.map((p) => p.poi)}
           onPoiPress={(poi) => router.push({ pathname: "/punto/[id]", params: { id: poi } })}
         />
@@ -115,7 +121,7 @@ export function RouteScreen() {
         )}
 
         <View>
-          <Text kind="heading">Refugios y agua en el camino</Text>
+          <Text kind="heading">{listed.some((p) => p.poi.kind === "marca") ? "Refugios, agua y puntos del camino" : "Refugios y agua en el camino"}</Text>
           {listed.length === 0 && (
             <Text muted style={{ paddingTop: 8 }}>
               {route.poisAt ? "No hay ninguno registrado a menos de 500 m del camino." : "Todavía no se han descargado."}
@@ -133,6 +139,10 @@ export function RouteScreen() {
           ))}
         </View>
 
+        <View style={{ gap: 10 }}>
+          {!running && <Button kind="soft" label="Hacerla al revés" icon="reverse" onPress={() => void attempt(() => reverseRoute(id))} />}
+          <Button kind="soft" label="Compartir o guardar GPX" icon="share" onPress={() => void attempt(() => shareGpx(id))} />
+        </View>
         {!!route.source.url && <Button kind="soft" label={`Ver en ${route.source.name}`} icon="open" onPress={() => void Linking.openURL(route.source.url)} />}
         <Button kind="danger" label="Borrar ruta" icon="trash" onPress={remove} />
       </View>
@@ -146,7 +156,7 @@ function Split({ wide, map, children }: { wide: boolean; map: React.ReactNode; c
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   return (
-    <View style={{ flex: 1, flexDirection: "row-reverse", backgroundColor: t.background }}>
+    <View role="main" style={{ flex: 1, flexDirection: "row-reverse", backgroundColor: t.background }}>
       {wide && <View style={{ flex: 1 }}>{map}</View>}
       <ScrollView style={wide ? { flexGrow: 0, flexShrink: 0, width: 440 } : { flex: 1 }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
         {!wide && <View style={{ height: Math.round(height * 0.4) }}>{map}</View>}

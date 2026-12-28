@@ -25,7 +25,7 @@ export function offlineLabel(route: SavedRoute, map: MapStatus): { text: string;
 
 export function RoutesScreen() {
   const t = useTheme();
-  const items = useStored(load);
+  const items = useStored(load, "", "mapas");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const open = (id: string) => router.push({ pathname: "/ruta/[id]", params: { id } });
@@ -34,8 +34,9 @@ export function RoutesScreen() {
     setBusy(true);
     setError(null);
     try {
-      const id = await pickGpx();
-      if (id) open(id);
+      const { ids, failed } = await pickGpx();
+      if (failed.length) setError(`No se han podido abrir: ${failed.join(", ")}.`);
+      else if (ids.length === 1) open(ids[0]);
     } catch (e) {
       setError(errorText(e));
     }
@@ -69,7 +70,7 @@ export function RoutesScreen() {
           );
         })}
       </View>
-      <Button kind="soft" label="Abrir archivo GPX" icon="file" busy={busy} onPress={pick} />
+      <Button kind="soft" label="Abrir archivos GPX" icon="file" busy={busy} onPress={pick} />
     </Page>
   );
 }

@@ -28,6 +28,8 @@ const manifest = {
   background_color: "#F6F5F0",
   theme_color: "#0F5C4D",
   icons: [{ src: `${base}/icon.png`, sizes: `${iconSize()}x${iconSize()}`, type: "image/png", purpose: "any" }],
+  // Con la web instalada en el ordenador, los GPX se abren con doble clic.
+  file_handlers: [{ action: `${base}/`, accept: { "application/gpx+xml": [".gpx"] } }],
 };
 fs.writeFileSync(path.join(out, "manifest.webmanifest"), JSON.stringify(manifest));
 

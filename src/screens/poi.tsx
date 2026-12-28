@@ -35,7 +35,7 @@ export function PoiScreen() {
   const phone = hut?.phone?.split(/[;,/]/)[0].replace(/[^\d+]/g, "");
 
   return (
-    <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 48, ...COLUMN }}>
+    <ScrollView role="main" style={{ backgroundColor: t.background }} contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 48, ...COLUMN }}>
       <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
         <Image source={pins[poi.kind]} style={{ width: 28, height: 28 }} />
         <View style={{ flex: 1 }}>
@@ -46,6 +46,7 @@ export function PoiScreen() {
       {hut?.notice && <Notice tone="danger">{`Aviso del portal: ${hut.notice}`}</Notice>}
       {hut && <Notice>Llama o consulta su web antes de ir. Estos datos no confirman que esté abierto ni que haya plazas.</Notice>}
       {poi.kind === "agua" && <Notice>Las fuentes de montaña pueden estar secas. Si no consta que sea potable, trátala antes de beber.</Notice>}
+      {poi.note && <Text selectable>{poi.note}</Text>}
       <View>
         {facts(poi).map(([label, value]) => (
           <View key={label} style={{ flexDirection: "row", gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: t.line }}>
@@ -58,7 +59,7 @@ export function PoiScreen() {
       {hut?.website && <Button kind="soft" label="Abrir su web" icon="open" onPress={() => void Linking.openURL(hut.website!)} />}
       <View style={{ gap: 10 }}>
         {[poi.source, ...(poi.otherSources ?? [])].map((s) => (
-          <Text key={s.url} kind="small" color={t.accent} accessibilityRole="link" onPress={() => void Linking.openURL(s.url)}>
+          <Text key={s.url} kind="small" {...(s.url ? { color: t.accent, accessibilityRole: "link" as const, onPress: () => void Linking.openURL(s.url) } : { muted: true })}>
             {`Fuente: ${s.name}${formatDate(s.date) ? `, editado el ${formatDate(s.date)}` : ""}`}
           </Text>
         ))}

@@ -139,8 +139,10 @@ function OtherPortals({ onImported }: { onImported: (id: string) => void }) {
     setBusy(true);
     setError(null);
     try {
-      const id = await pickGpx();
-      if (id) onImported(id);
+      const { ids, failed } = await pickGpx();
+      if (failed.length) setError(`No se han podido abrir: ${failed.join(", ")}.`);
+      else if (ids.length === 1) onImported(ids[0]);
+      else if (ids.length) router.navigate("/rutas");
     } catch (e) {
       setError(errorText(e));
     }
@@ -159,7 +161,7 @@ function OtherPortals({ onImported }: { onImported: (id: string) => void }) {
         ))}
       </View>
       {error && <Notice tone="danger">{error}</Notice>}
-      <Button label="Abrir archivo GPX" icon="file" busy={busy} onPress={pick} />
+      <Button label="Abrir archivos GPX" icon="file" busy={busy} onPress={pick} />
     </>
   );
 }

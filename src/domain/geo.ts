@@ -1,6 +1,7 @@
 import type { Bounds, LngLat, TrackPoint } from "./types";
 
 const R = 6371008.8;
+export const METERS_PER_DEGREE = (R * Math.PI) / 180;
 const rad = (d: number) => (d * Math.PI) / 180;
 
 export function distanceM(a: LngLat, b: LngLat): number {

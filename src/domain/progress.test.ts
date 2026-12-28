@@ -87,3 +87,11 @@ test("retroceder un poco no te manda a la vuelta", () => {
   const idx = makeRouteIndex([...go, ...go.slice(0, -1).reverse()]);
   expect(Math.abs(walk(idx, [...range(0, 1500), ...range(1490, 1400)]) - 1400)).toBeLessThan(30);
 });
+
+test("15 km con un punto cada 5 m y 1500 refugios no bloquean la pantalla", () => {
+  const t = north(15, 5);
+  const many = Array.from({ length: 1500 }, (_, i) => hut(String(i), 42 + (i % 30) * 500 * M, lngM(i * 20)));
+  const start = performance.now();
+  expect(poisAlong(t, many).length).toBeGreaterThan(10);
+  expect(performance.now() - start).toBeLessThan(1500);
+});

@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { distanceM } from "./geo";
 import type { TrackPoint } from "./types";
 
 export class GpxError extends Error {
@@ -8,7 +9,7 @@ export class GpxError extends Error {
   }
 }
 
-const LISTS = new Set(["trk", "trkseg", "trkpt", "rte", "rtept"]);
+const LISTS = new Set(["trk", "trkseg", "trkpt", "rte", "rtept", "wpt"]);
 // Las entidades se resuelven aquí y no en el lector, que limita su número por seguridad.
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -33,7 +34,11 @@ const text = (v: unknown): string | null => {
   return typeof raw === "string" && raw.trim() ? decode(raw.trim()) : null;
 };
 
-type XmlPoint = { lat?: string; lon?: string; ele?: unknown };
+type XmlPoint = { lat?: string; lon?: string; ele?: unknown; name?: unknown; desc?: unknown; cmt?: unknown };
+export type Waypoint = TrackPoint & { name: string | null; note: string | null };
+const MAX_WAYPOINTS = 300;
+/** Un salto mayor entre dos tramos no es un corte del GPS: falta camino. */
+const GAP_M = 300;
 
 function toPoint(p: XmlPoint): TrackPoint {
   const lat = Number(p?.lat ?? NaN);
@@ -43,7 +48,27 @@ function toPoint(p: XmlPoint): TrackPoint {
   return { lng, lat, ele: Number.isFinite(ele) ? ele : null };
 }
 
-export function parseGpx(xml: string): { name: string | null; creator: string | null; track: TrackPoint[] } {
+export type ParsedGpx = {
+  name: string | null;
+  creator: string | null;
+  track: TrackPoint[];
+  waypoints: Waypoint[];
+  /** El archivo tiene tramos separados y se han unido en línea recta. */
+  gaps: boolean;
+};
+
+function toWaypoint(w: XmlPoint): Waypoint[] {
+  try {
+    const name = text(w.name);
+    const note = text(w.desc) ?? text(w.cmt);
+    return [{ ...toPoint(w), name, note: note === name ? null : note }];
+  } catch {
+    // Un punto mal escrito no impide abrir la ruta.
+    return [];
+  }
+}
+
+export function parseGpx(xml: string): ParsedGpx {
   let gpx: any;
   try {
     gpx = parser.parse(xml)?.gpx;
@@ -53,17 +78,21 @@ export function parseGpx(xml: string): { name: string | null; creator: string | 
   if (gpx === undefined) throw new GpxError("invalido");
   if (!gpx || typeof gpx !== "object") throw new GpxError("sin-recorrido");
 
-  const fromTracks: XmlPoint[] = (gpx.trk ?? []).flatMap((t: any) => (t?.trkseg ?? []).flatMap((s: any) => s?.trkpt ?? []));
-  const usingTracks = fromTracks.length > 0;
-  const raw: XmlPoint[] = usingTracks ? fromTracks : (gpx.rte ?? []).flatMap((r: any) => r?.rtept ?? []);
+  const segments: XmlPoint[][] = (gpx.trk ?? []).flatMap((t: any) => (t?.trkseg ?? []).map((s: any) => s?.trkpt ?? []));
+  const usingTracks = segments.some((s) => s.length > 0);
+  const parts: XmlPoint[][] = usingTracks ? segments : (gpx.rte ?? []).map((r: any) => r?.rtept ?? []);
 
   const track: TrackPoint[] = [];
-  for (const r of raw) {
-    const p = toPoint(r);
-    const last = track.at(-1);
-    if (!last || last.lat !== p.lat || last.lng !== p.lng) track.push(p);
+  let gaps = false;
+  for (const part of parts) {
+    part.forEach((r, i) => {
+      const p = toPoint(r);
+      const last = track.at(-1);
+      if (last && i === 0 && distanceM([last.lng, last.lat], [p.lng, p.lat]) > GAP_M) gaps = true;
+      if (!last || last.lat !== p.lat || last.lng !== p.lng) track.push(p);
+    });
   }
   if (track.length < 2) throw new GpxError("sin-recorrido");
   const owner = (usingTracks ? gpx.trk : gpx.rte)[0];
-  return { name: text(owner?.name) ?? text(gpx.metadata?.name), creator: text(gpx.creator), track };
+  return { name: text(owner?.name) ?? text(gpx.metadata?.name), creator: text(gpx.creator), track, gaps, waypoints: ((gpx.wpt ?? []) as XmlPoint[]).slice(0, MAX_WAYPOINTS).flatMap(toWaypoint) };
 }

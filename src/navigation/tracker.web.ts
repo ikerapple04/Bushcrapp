@@ -1,4 +1,4 @@
-import { ask } from "@/components/ask";
+import { choose } from "@/components/ask.web";
 import { cumulativeDistances } from "@/domain/geo";
 import type { LngLat } from "@/domain/types";
 import { getRoute } from "@/storage/routes";
@@ -12,18 +12,39 @@ const SIMULATED = "recorrido-simulado";
 
 export const alertsAllowed = async () => true;
 
+const PRECISE = { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 };
+const QUIET_MS = 15000;
+
 const followDevice = () =>
   new Promise<StartResult>((resolve) => {
-    const id = navigator.geolocation.watchPosition(
-      ({ coords, timestamp }) => {
-        resolve("ok");
-        void handleFixes([{ position: [coords.longitude, coords.latitude], accuracyM: coords.accuracy, at: timestamp }], beep);
-      },
-      // Sin señal todavía no es un fallo: se empieza y la pantalla avisa de que está buscando el GPS.
-      (e) => resolve(e.code === e.PERMISSION_DENIED ? "sin-permiso" : "ok"),
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-    stopUpdates = () => navigator.geolocation.clearWatch(id);
+    let watch: number | undefined;
+    let last = 0;
+    const got = ({ coords, timestamp }: GeolocationPosition) => {
+      last = Date.now();
+      resolve("ok");
+      void handleFixes([{ position: [coords.longitude, coords.latitude], accuracyM: coords.accuracy, at: timestamp }], beep);
+    };
+    // Sin señal todavía no es un fallo: se empieza y la pantalla avisa de que está buscando el GPS.
+    const failed = (e: GeolocationPositionError) => resolve(e.code === e.PERMISSION_DENIED ? "sin-permiso" : "ok");
+    const start = () => {
+      if (watch !== undefined) navigator.geolocation.clearWatch(watch);
+      watch = navigator.geolocation.watchPosition(got, failed, PRECISE);
+    };
+    // Al volver de otra app o de la pantalla apagada, el navegador puede haber dejado de enviar posiciones.
+    const back = () => {
+      if (document.visibilityState === "visible") start();
+    };
+    // Si estás quieto, algunos navegadores callan: se pregunta, para no decir que se ha perdido el GPS.
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible" && Date.now() - last > QUIET_MS) navigator.geolocation.getCurrentPosition(got, failed, PRECISE);
+    }, QUIET_MS);
+    document.addEventListener("visibilitychange", back);
+    stopUpdates = () => {
+      if (watch !== undefined) navigator.geolocation.clearWatch(watch);
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", back);
+    };
+    start();
   });
 
 const TICK_MS = 500;
@@ -54,13 +75,14 @@ async function simulate(routeId: string): Promise<StartResult> {
 
 export async function startRoute(routeId: string): Promise<StartResult> {
   allowSound();
-  await stopTracking();
   const onComputer = matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const simulated = onComputer && await ask(
-    "¿Simular el recorrido?",
-    "Aceptar: verás avanzar tu posición por la ruta en dos minutos, con un desvío a mitad para probar el aviso.\n\nCancelar: usa la ubicación real de este equipo.",
-    "Simular",
-  );
+  const choice = onComputer
+    ? await choose("¿Cómo quieres seguirla?", "Un ordenador no suele tener GPS. Puedes ver un recorrido simulado de dos minutos, con un desvío a mitad para probar el aviso.", ["Simular el recorrido", "Usar mi ubicación real"])
+    : 1;
+  if (choice === null) return "cancelada";
+  const simulated = choice === 0;
+  // La ruta que hubiera en marcha solo se para cuando ya se ha decidido.
+  await stopTracking();
   if (!(await beginSession(routeId))) return "error";
   if (simulated) sessionStorage.setItem(SIMULATED, "1");
   const result = simulated ? await simulate(routeId) : await followDevice();

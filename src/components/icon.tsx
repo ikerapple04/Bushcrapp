@@ -20,6 +20,9 @@ const names = {
   phone: ["phone", "call"],
   trash: ["trash", "delete"],
   refresh: ["arrow.clockwise", "refresh"],
+  share: ["square.and.arrow.up", "share"],
+  reverse: ["arrow.uturn.backward", "u_turn_left"],
+  close: ["xmark", "close"],
   fit: ["arrow.up.left.and.arrow.down.right", "zoom_out_map"],
 } satisfies Record<string, [Sf, Md]>;
 export type IconName = keyof typeof names;

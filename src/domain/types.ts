@@ -18,6 +18,8 @@ export type HutInfo = {
   openingHours: string | null;
   /** Aviso del portal sobre su estado (cerrado, en ruinas…). */
   notice: string | null;
+  /** Cerrado, destruido, privado…: no se puede contar con él para resguardarse. */
+  closed: boolean;
 };
 
 export type Poi = {

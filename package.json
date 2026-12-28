@@ -54,7 +54,7 @@
     "web": "mkdir -p public && cp node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs public/ && expo start --web",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "apk": "expo prebuild -p android --no-install && cd android && ./gradlew assembleRelease"
+    "apk": "expo prebuild -p android --no-install && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a"
   },
   "private": true,
   "jest": {

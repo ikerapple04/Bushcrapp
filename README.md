@@ -22,7 +22,7 @@ npm run web    # vista previa en el navegador, sin mapas descargados
 npm run apk    # crea android/app/build/outputs/apk/release/app-release.apk
 ```
 
-`npm run apk` necesita el SDK de Android y Java 17 o posterior. El mapa usa código nativo, así que no funciona en Expo Go.
+`npm run apk` necesita el SDK de Android y Java 17. El mapa usa código nativo, así que no funciona en Expo Go.
 
 ## Organización
 

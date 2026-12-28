@@ -75,3 +75,10 @@ test("resumen de rutas encontradas", () => {
   expect(s).toHaveLength(1);
   expect(s[0]).toMatchObject({ portal: "osm", id: "5", name: "Lagos de Colomers", detail: "PR 1 · 12,5 km" });
 });
+test("refugio en ruinas, fuera de uso o de acceso privado: no se puede contar con él", () => {
+  const hut = (tags: Record<string, string>) => normalizePoi({ type: "node", id: 1, lat: 42, lon: 0, tags: { tourism: "wilderness_hut", ...tags } })!.hut!;
+  expect(hut({}).closed).toBe(false);
+  expect(hut({ ruins: "yes" })).toMatchObject({ closed: true, notice: "En ruinas" });
+  expect(hut({ disused: "yes" })).toMatchObject({ closed: true, notice: "Fuera de uso" });
+  expect(hut({ access: "private" })).toMatchObject({ closed: true, notice: "Acceso privado" });
+});

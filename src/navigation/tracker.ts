@@ -1,20 +1,12 @@
 import * as Location from "expo-location";
 import * as Notifications from "expo-notifications";
-import * as TaskManager from "expo-task-manager";
 import { formatM } from "@/domain/format";
+import { isRunning, setReceiver, start, stop } from "./gps";
 import { beginSession, endSession, getSessionView, handleFixes } from "./session";
 
-const TASK = "seguir-ruta";
 const CHANNEL = "desvio";
 
 export type StartResult = "ok" | "sin-permiso" | "sin-precision" | "gps-apagado" | "error";
-
-export const toFix = (l: Location.LocationObject) => ({
-  position: [l.coords.longitude, l.coords.latitude] as [number, number],
-  accuracyM: l.coords.accuracy,
-  altitude: l.coords.altitude,
-  at: l.timestamp,
-});
 
 async function alertOffRoute(distanceM: number) {
   await Notifications.scheduleNotificationAsync({
@@ -23,11 +15,8 @@ async function alertOffRoute(distanceM: number) {
   }).catch(() => {});
 }
 
-// Se define al cargar la app, también cuando el sistema la despierta con la pantalla apagada.
-TaskManager.defineTask<{ locations?: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
-  if (error || !data?.locations?.length) return;
-  await handleFixes(data.locations.map(toFix), alertOffRoute);
-});
+// Al cargar la app: en iPhone el sistema puede despertarla con la pantalla apagada.
+setReceiver((fixes) => handleFixes(fixes, alertOffRoute));
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
@@ -55,19 +44,7 @@ async function startUpdates(): Promise<StartResult> {
   if (!(await Location.hasServicesEnabledAsync())) return "gps-apagado";
   await prepareAlerts().catch(() => {});
   try {
-    await Location.startLocationUpdatesAsync(TASK, {
-      accuracy: Location.Accuracy.BestForNavigation,
-      timeInterval: 4000,
-      distanceInterval: 0,
-      activityType: Location.ActivityType.Fitness,
-      pausesUpdatesAutomatically: false,
-      showsBackgroundLocationIndicator: true,
-      foregroundService: {
-        notificationTitle: "Siguiendo tu ruta",
-        notificationBody: "Te avisaremos si te sales del camino.",
-        notificationColor: "#0F5C4D",
-      },
-    });
+    await start();
     return "ok";
   } catch {
     return "error";
@@ -75,23 +52,21 @@ async function startUpdates(): Promise<StartResult> {
 }
 
 export async function startRoute(routeId: string): Promise<StartResult> {
-  await stopTracking();
   // La sesión se crea antes para que la primera posición ya tenga dónde ir.
   if (!(await beginSession(routeId))) return "error";
   const result = await startUpdates().catch((): StartResult => "error");
-  if (result !== "ok") await endSession();
+  if (result !== "ok") {
+    await stop();
+    await endSession();
+  }
   return result;
 }
 
 /** Vuelve a pedir el GPS si hay una ruta en curso y el sistema lo había parado. */
 export async function resumeTracking(): Promise<StartResult> {
   if (!getSessionView()) return "error";
-  if (await Location.hasStartedLocationUpdatesAsync(TASK).catch(() => false)) return "ok";
+  if (await isRunning()) return "ok";
   return startUpdates().catch((): StartResult => "error");
 }
 
-export async function stopTracking(): Promise<void> {
-  if (await Location.hasStartedLocationUpdatesAsync(TASK).catch(() => false)) {
-    await Location.stopLocationUpdatesAsync(TASK).catch(() => {});
-  }
-}
+export const stopTracking = stop;

@@ -72,7 +72,7 @@ export function RouteScreen() {
 
   // La lista deja fuera cimas y miradores: en el mapa ya se ven y aquí taparían lo importante.
   const listed = along.filter((p) => p.poi.kind === "refugio" || p.poi.kind === "agua");
-  const huts = along.filter((p) => p.poi.kind === "refugio");
+  const huts = along.filter((p) => p.poi.kind === "refugio" && !p.poi.hut?.closed);
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
       <View style={{ height: Math.round(height * 0.4) }}>
@@ -125,7 +125,7 @@ export function RouteScreen() {
               <Image source={pins[poi.kind]} style={{ width: 28, height: 28 }} accessibilityIgnoresInvertColors />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text kind="heading">{poiTitle(poi)}</Text>
-                <Text kind="small" muted>{poiSummary(poi)}</Text>
+                <Text kind="small" muted={!poi.hut?.closed} color={poi.hut?.closed ? t.danger : undefined}>{poiSummary(poi)}</Text>
               </View>
               <Text kind="small" style={{ fontVariant: ["tabular-nums"] }}>km {(alongM / 1000).toFixed(1).replace(".", ",")}</Text>
             </Row>

@@ -33,6 +33,13 @@ function kindOf(t: Record<string, string>): PoiKind | null {
   return null;
 }
 
+function closedReason(t: Record<string, string>): string | null {
+  if (t.ruins === "yes" || t.building === "ruins") return "En ruinas";
+  if (t.disused === "yes" || t.abandoned === "yes") return "Fuera de uso";
+  if (t.access === "private" || t.access === "no") return "Acceso privado";
+  return null;
+}
+
 export function normalizePoi(el: OsmElement): Poi | null {
   const t = el.tags ?? {};
   const kind = kindOf(t);
@@ -49,13 +56,15 @@ export function normalizePoi(el: OsmElement): Poi | null {
     source: { name: NAME, url: `https://www.openstreetmap.org/${el.type}/${el.id}`, date: el.timestamp ?? null },
   };
   if (kind === "refugio") {
+    const notice = closedReason(t);
     poi.hut = {
       guarded: t.tourism === "alpine_hut",
       capacity: plainNumber(t.capacity ?? t["capacity:beds"] ?? t.beds, /^\d+$/),
       phone: t.phone ?? t["contact:phone"] ?? null,
       website: safeUrl(t.website ?? t["contact:website"] ?? t.url),
       openingHours: t.opening_hours ?? null,
-      notice: null,
+      notice,
+      closed: notice !== null,
     };
   }
   if (kind === "agua") poi.water = { drinkable: yesNo(t.drinking_water) ?? (t.amenity === "drinking_water" ? true : null) };

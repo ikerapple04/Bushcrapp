@@ -14,7 +14,7 @@ const route: Route = {
 const hut: Poi = { id: "h", kind: "refugio", name: "H", lng: 0, lat: 42 + 5000 * M, ele: null, source };
 let clock = 1000;
 const at = (northM: number, eastM = 0, accuracyM: number | null = 8): Fix => ({
-  position: [(eastM * M) / Math.cos((42 * Math.PI) / 180), 42 + northM * M], accuracyM, at: (clock += 1000), altitude: null,
+  position: [(eastM * M) / Math.cos((42 * Math.PI) / 180), 42 + northM * M], accuracyM, at: (clock += 1000),
 });
 const alerts: number[] = [];
 const push = (...f: Fix[]) => handleFixes(f, (d) => void alerts.push(Math.round(d)));
@@ -35,6 +35,14 @@ test("avanza y anuncia el siguiente refugio", async () => {
   expect(Math.round(p.alongM / 10)).toBe(100);
   expect(p.nextHut!.poi.id).toBe("h");
   expect(Math.round(p.nextHut!.distanceM / 10)).toBe(400);
+});
+test("un refugio cerrado o destruido no se anuncia como siguiente", async () => {
+  const closed: Poi = { ...hut, id: "x", lat: 42 + 3000 * M, hut: { guarded: false, capacity: null, phone: null, website: null, openingHours: null, notice: "Destruido", closed: true } };
+  await replacePois([], [closed]);
+  await beginSession("r");
+  await push(at(0), at(1000));
+  expect(getSessionView()!.progress!.nextHut!.poi.id).toBe("h");
+  await replacePois(["x"], []);
 });
 test("avisa una vez al salirse, también con posiciones por lotes", async () => {
   await push(at(1000), at(1000, 80), at(1010, 90), at(1020, 100), at(1030, 110));

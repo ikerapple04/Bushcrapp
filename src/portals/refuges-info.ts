@@ -5,6 +5,7 @@ import { safeUrl } from "./osm";
 
 const NAME = "Refuges.info";
 const GUARDED: Record<number, boolean> = { 7: false, 10: true };
+const STATE: Record<string, string> = { fermeture: "Cerrado", detruit: "Destruido" };
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 export function parseRefuges(json: { features?: any[] }): Poi[] {
@@ -16,6 +17,7 @@ export function parseRefuges(json: { features?: any[] }): Poi[] {
     const id = f.id ?? p.id;
     const places = Number(p.places?.valeur ?? p.places);
     const alt = Number(p.coord?.alt);
+    const state = STATE[p.etat?.id] ?? str(p.etat?.valeur);
     return [{
       id: `refuges-${id}`,
       kind: "refugio",
@@ -30,7 +32,8 @@ export function parseRefuges(json: { features?: any[] }): Poi[] {
         phone: null,
         website: null,
         openingHours: null,
-        notice: str(p.etat?.valeur),
+        notice: state,
+        closed: state !== null,
       },
     }];
   });
@@ -64,6 +67,7 @@ export function mergeHuts(osm: Poi[], refuges: Poi[]): Poi[] {
       website: a.website,
       openingHours: a.openingHours,
       notice: a.notice ?? b.notice,
+      closed: a.closed || b.closed,
     };
     match.otherSources = [r.source];
   }

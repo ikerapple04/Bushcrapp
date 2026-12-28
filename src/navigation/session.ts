@@ -8,7 +8,7 @@ import { getPois } from "@/storage/pois";
 import { getRoute } from "@/storage/routes";
 import { getSetting, setSetting } from "@/storage/settings";
 
-export type Fix = { position: LngLat; accuracyM: number | null; at: number; altitude: number | null };
+export type Fix = { position: LngLat; accuracyM: number | null; at: number };
 
 /** Lo que se guarda en disco para seguir si el sistema cierra la app. */
 type Saved = { routeId: string; startedAt: number; memory: ProgressMemory | null; offRoute: OffRouteState; fix: Fix | null };
@@ -49,7 +49,7 @@ async function load(saved: Saved): Promise<Live | null> {
   if (!route) return null;
   const pois = await getPois(boundsOf(route.track, 1000));
   const index = makeRouteIndex(route.track);
-  const huts = poisAlong(route.track, pois.filter((p) => p.kind === "refugio"));
+  const huts = poisAlong(route.track, pois.filter((p) => p.kind === "refugio" && !p.hut?.closed));
   const progress = saved.fix && saved.memory ? computeProgress(index, huts, saved.fix.position, saved.memory) : null;
   return { saved, index, huts, progress };
 }

@@ -10,7 +10,7 @@ const startUpdates = () =>
     watch = navigator.geolocation.watchPosition(
       ({ coords, timestamp }) => {
         resolve("ok");
-        void handleFixes([{ position: [coords.longitude, coords.latitude], accuracyM: coords.accuracy, altitude: coords.altitude, at: timestamp }], () => {});
+        void handleFixes([{ position: [coords.longitude, coords.latitude], accuracyM: coords.accuracy, at: timestamp }], () => {});
       },
       () => resolve("sin-permiso"),
       { enableHighAccuracy: true },
